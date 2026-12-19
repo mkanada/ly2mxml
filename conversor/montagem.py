@@ -105,7 +105,10 @@ def _compassos(m: Montagem):
     # MusicXML só tem repetição na barra, então o compasso é partido ali.
     barras = sorted({b.t for b in ps.barras if b.glifo not in ("", "|:", ":|:")})
     cortes_rep = {b.t for b in ps.barras if ":" in b.glifo}      # `\bar ":|:"` escrito à mão
+    uma_vez = _uma_vez(ps)
     for r in ps.repeticoes:
+        if r.t in uma_vez:
+            continue
         if r.tipo in ("rep-inicio", "rep-fim", "volta") or (
                 r.tipo == "repeticao" and any(c[0] in ("start-repeat", "end-repeat", "volta")
                                               for c in r.dados["cmds"])):
@@ -135,6 +138,21 @@ def _compassos(m: Montagem):
     _numerar(medidas)
     m.implicitos = [md.rotulo for md in medidas if md.implicito]
     return medidas
+
+
+def _uma_vez(ps):
+    """Os instantes em que começa ou termina um `\\repeat volta 1`: toca uma vez só, então não é
+    repetição, e o LilyPond não desenha a barra."""
+    pilha, achados, outros = [], set(), set()
+    for r in sorted((r for r in ps.repeticoes if r.tipo in ("rep-inicio", "rep-fim")),
+                    key=lambda r: (r.t, r.tipo == "rep-inicio")):
+        if r.tipo == "rep-inicio":
+            pilha.append(r.dados["vezes"])
+            vezes = pilha[-1]
+        else:
+            vezes = pilha.pop() if pilha else 2
+        (achados if vezes == 1 else outros).add(r.t)
+    return achados - outros
 
 
 def _numerar(medidas):
@@ -523,7 +541,10 @@ def _repeticoes(m, ps, parte, por_medida, medidas, compasso_de):
     """
     inicios, fins, casas = {}, [], []     # inicios: t -> vezes
     abertas = []                           # casas abertas: (t, numeros, texto)
+    uma_vez = _uma_vez(ps)
     for r in ps.repeticoes:
+        if r.t in uma_vez:
+            continue
         if r.tipo == "rep-inicio":
             inicios.setdefault(r.t, r.dados["vezes"])
         elif r.tipo == "rep-fim":
@@ -553,9 +574,10 @@ def _repeticoes(m, ps, parte, por_medida, medidas, compasso_de):
                         break
     for b in ps.barras:
         # Repetição desenhada à mão (`\bar ":|:"`), sem \repeat.
-        if b.glifo.startswith(":"):
+        glifo = b.glifo.split("-")[0]           # `.|:-|`: o que vem depois do `-` é só o fim de linha
+        if glifo.startswith(":"):
             fins.append(b.t)
-        if b.glifo.endswith(":") and b.t < ps.fim:
+        if glifo.endswith(":") and b.t < ps.fim:
             inicios.setdefault(b.t, 2)
     for ini, numeros, _ in abertas:
         casas.append((ini, ps.fim, numeros))
@@ -611,7 +633,7 @@ def _posicionar_gracas(m, ps, acordes, medidas, compasso_de):
 
     A apojatura entra no instante `t` da nota principal da mesma voz. Sem nota principal ali
     (`\\afterGrace`, que cai dentro da nota anterior), entra depois do acorde da voz que contém
-    `t`, que é onde o MusicXML a põe (antes da nota seguinte); com aviso.
+    `t`, com aviso; se ele vai até a barra, ela fica no fim do compasso dele, como impressa.
     """
     resultado = {}
     principais = {}
@@ -624,7 +646,7 @@ def _posicionar_gracas(m, ps, acordes, medidas, compasso_de):
             continue
         if not a.alturas:
             continue
-        pos = a.t
+        pos, md = a.t, compasso_de(a.t)
         if (a.voz, a.t) not in principais:
             continente = next((x for x in ps.vozes[a.voz].acordes
                                if x.g == 0 and x.t < a.t < x.fim), None)
@@ -633,12 +655,8 @@ def _posicionar_gracas(m, ps, acordes, medidas, compasso_de):
                 # da voz (a pausa escondida é partida ali).
                 m.avisar(f"afterGrace sobre espaço (c={a.c}, t={a.t})")
             else:
-                pos = continente.fim
+                pos = min(continente.fim, md.t1)
                 m.avisar(f"afterGrace aproximada (c={a.c}, t={a.t})")
-                if pos >= ps.fim:
-                    m.avisar(f"apojatura no fim da peça descartada (c={a.c}, t={a.t})")
-                    continue
-        md = compasso_de(pos)
         resultado.setdefault(medidas.index(md), []).append((a, pos))
     return resultado
 

@@ -1,5 +1,5 @@
 sem_saida=2
-notas=7682
+notas=7712
 valores=101
 pausas=205
 formulas=1

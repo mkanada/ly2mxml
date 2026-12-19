@@ -66,7 +66,7 @@ Cada campo conta **erros** nas 50 peças: símbolo que falta, que sobra ou que e
 | `dinamicas` | p, f, crescendo... | 614 | 0 | 0 |
 | `pedais` | Ped. e * | 324 | 0 | 0 |
 | `repeticoes` | barra de repetição, casa, segno | 4 | 2 | 0 |
-| `ligaduras` | ligadura de expressão ou de frase | 690 | 2 | 0 |
+| `ligaduras` | ligadura de expressão ou de frase | 690 | 0 | 0 |
 | `sinais` | staccato, fermata, trinado... | 761 | 0 | 0 |
 | `dedos` | dedilhado | 157 | 0 | 0 |
 | `textos` | texto e andamento | 388 | 0 | 0 |
@@ -78,8 +78,11 @@ régua completa que se espera depois dele: é com ela que se compara, e não só
 **sobem** em certos passos, sempre previstos ali (no passo 01, por exemplo, seis peças começam a ser medidas).
 
 O que sobra na meta é conhecido e aceito: um mi repetido no próprio arquivo da peça 14 (`notas`, `valores`
-e `hastes`), uma clave escondida na peça 44, duas ligaduras da peça 44 que terminam numa apojatura final,
-duas repetições (peças 04 e 18) que no LilyPond não são desenhadas e os `feixes` entre pautas.
+e `hastes`), uma clave escondida na peça 44, duas repetições (peças 04 e 18) que existem na música mas que
+o LilyPond não desenha, porque outra barra as cobre, e os `feixes` entre pautas.
+
+A régua está na versão 2, do passo 18, que é mais exigente. A linha de base e os números esperados dos passos
+01 a 17 foram medidos com a versão 1 (na 2, `notas` começa em 8590).
 
 `regua/conferir_regua.py NN` roda o mesmo comando e já compara com o esperado para o passo NN.
 
@@ -136,3 +139,4 @@ São sequenciais: cada um parte do código do anterior.
 | 15 | [15-pausas-e-formulas.md](15-pausas-e-formulas.md) | Pausas e fórmulas de compasso | 14 |
 | 16 | [16-repeticoes-e-vozes.md](16-repeticoes-e-vozes.md) | Repetição escrita à mão e ordem das vozes | 15 |
 | 17 | [17-prova-final.md](17-prova-final.md) | Prova final com 50 peças que ninguém viu | 16 |
+| 18 | [18-o-que-a-prova-achou.md](18-o-que-a-prova-achou.md) | Os quatro defeitos que a prova final achou | 17 |

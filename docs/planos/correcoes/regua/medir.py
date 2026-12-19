@@ -171,7 +171,7 @@ def ler_xml(arq):
                         ult = t
                         t += d
                     s = int(e.findtext("staff") or 1)
-                    n = dict(pauta=s, t=ult, graca=graca, voz=e.findtext("voice"), oculta=e.get("print-object") == "no",
+                    n = dict(pauta=s, t=ult, graca=graca, comp=len(x["compasso"]), voz=e.findtext("voice"), oculta=e.get("print-object") == "no",
                              pausa=e.find("rest") is not None, acid=e.findtext("accidental"),
                              tipo=TIPOS.get(e.findtext("type")), pontos=len(e.findall("dot")), dur=d,
                              inteira=e.find("rest") is not None and e.find("rest").get("measure") == "yes",
@@ -292,11 +292,18 @@ def comparar(g, x, onde):
         gs[chave_g(e)].append(e)
     for n in x["nota"]:
         xs[chave_x(n)].append(n)
-    # `\\afterGrace`: o LilyPond a desenha dentro da nota; o MusicXML a escreve antes da seguinte.
+    # `\\afterGrace`: o LilyPond a desenha dentro da nota; o MusicXML a escreve depois dela, no mesmo compasso.
+    deslocadas = set()
     for k in [k for k in gs if k[2] and k not in xs]:
         perto = [j for j in xs if j not in gs and j[2] and j[0] == k[0] and j[3:] == k[3:] and 0 < j[1] - k[1] <= 1]
         if perto:
-            xs[k] = xs.pop(min(perto, key=lambda j: j[1]))
+            j = min(perto, key=lambda j: j[1])
+            xs[k] = xs.pop(j)
+            ini, ate, _ = x["compasso"][xs[k][0]["comp"]]
+            if ini <= k[1] < ate:
+                deslocadas.add((k[1], j[1]))
+            else:
+                erros["notas"].append(f"no compasso errado: {nome(k)}")
     for k in sorted(set(gs) | set(xs), key=str):
         a, b = gs.get(k, []), xs.get(k, [])
         if len(a) > len(b):
@@ -439,7 +446,7 @@ def comparar(g, x, onde):
     # Repetições, casas e saltos.
     rep_g = set()
     for e in de("BarLine"):
-        gl = e["glifo"]
+        gl = e["glifo"].split("-")[0]          # `.|:-|`: depois do `-` vem só o desenho de fim de linha
         if ":" in gl and e["pauta"]:
             meio = gl.strip("[]|.")
             if gl.startswith(":") or meio.startswith(":") and not gl.endswith(":"):
@@ -473,8 +480,9 @@ def comparar(g, x, onde):
     lig_g, lig_x = [(e["t"], e["fim"]) for e in de("Slur", "PhrasingSlur") if e["t"] != e["fim"]], []
     soltas = Counter(lig_g) - Counter(x["ligadura"])
     for k in (i for i in x["ligadura"] if i[0] != i[1]):
-        dona = next((g for g in +soltas if k not in lig_g and None not in g + k and g[0] <= k[0] < k[1] <= g[1]
-                     and all(a == b or a in pausas_t for a, b in zip(g, k))), None)
+        dona = next((g for g in +soltas if k not in lig_g and None not in g + k and k[0] < k[1]
+                     and all(a == b or (a, b) in deslocadas or g[0] <= b <= g[1] and a in pausas_t
+                             for a, b in zip(g, k))), None)
         if dona:
             soltas[dona] -= 1
             k = dona

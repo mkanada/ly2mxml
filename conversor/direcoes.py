@@ -196,8 +196,8 @@ def _sinal(lugar, s, pauta, sinal):
 
 def _alvos(lugar, s, pauta):
     """As notas que levam um sinal escrito como texto."""
-    if s.t >= lugar.medidas[-1].t1:                 # sobre a barra final: a última nota de cada pauta
-        achadas = [lugar.nota_em(s.t, p, parada=True) for p in lugar.pautas]
+    if s.t >= lugar.medidas[-1].t1:                 # sobre a barra final: a última nota
+        achadas = [lugar.nota_em(s.t, pauta, parada=True)]
     elif s.pauta:
         nota = lugar.nota_em(s.t, pauta)
         achadas = [nota if nota is not None else lugar.nota_em(s.t, pauta, pausa=True)]
