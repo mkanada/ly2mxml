@@ -13,7 +13,7 @@ Pré-requisitos: `scripts/instalar-lilypond.sh` (baixa o LilyPond 2.26.0 para `f
 do git) e o ambiente Python: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
 
 ```
-.venv/bin/python ly2mxml.py ARQ.ly [-o SAIDA.musicxml] [--manter-temp DIR] [--todas] [--forcar]
+.venv/bin/python ly2mxml.py ARQ.ly [-o SAIDA.musicxml] [--manter-temp DIR] [--todas] [--forcar] [--metadados JSON]
 ```
 
 Grava `ARQ.musicxml` no diretório atual (nunca ao lado do original). Com várias partituras
@@ -36,6 +36,13 @@ Outras ferramentas (todas em `scripts/`, rodadas com `.venv/bin/python`):
   MusicXML (Verovio), para quando o MIDI bate mas algo parece errado.
 - `ly2json.sh`, `json-vs-midi.py`: diagnóstico da captura (eventos JSON e a comparação deles com o
   MIDI).
+
+Licença e origem entram no MusicXML, em `<identification>` (`rights` com a licença e o crédito,
+`encoder`, `source`, `relation`, `miscellaneous-field`) e num comentário no começo do arquivo.
+Saem do `\\header` do `.ly` (`copyright`, `source`, `maintainer`, `arranger`, `footer`) e, por cima,
+do JSON de `--metadados` (`licenca`, `licenca_url`, `colecao`, `colecao_id`, `url`, `digitador`,
+`fonte`, `arranjador`). O e-mail e o site do digitador não são copiados. Ver
+`conversor/identificacao.py`.
 
 Testes: `.venv/bin/python -m pytest` (os que chamam o LilyPond são pulados se `ferramentas/lilypond`
 não existir).

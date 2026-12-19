@@ -8,6 +8,7 @@ Status: 0 gravou; 1 erro do programa; 2 o convert-ly falhou (ou o arquivo não e
 3 o lilypond falhou; 4 nenhuma partitura com notas.
 """
 import argparse
+import json
 import shutil
 import sys
 import tempfile
@@ -31,12 +32,13 @@ def guardar(manter: Path | None, tmp: Path):
             shutil.copy2(f, manter / f.name)
 
 
-def converter(arq, saida=None, manter=None, todas=False, forcar=False):
+def converter(arq, saida=None, manter=None, todas=False, forcar=False, metadados=None):
     """Devolve (status, [arquivos gravados], avisos)."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         try:
-            r = pipeline.converter_peca(arq, tmp, saida, todas, forcar, sem_midi=manter is None)
+            r = pipeline.converter_peca(arq, tmp, saida, todas, forcar, sem_midi=manter is None,
+                                        metadados=metadados)
         except lilypond.ErroLilypondAusente as erro:
             print(f"erro: {erro}", file=sys.stderr)
             return 3, [], []
@@ -67,14 +69,24 @@ def main(argv=None):
     ap.add_argument("--todas", action="store_true", help="converte também as partituras so_midi")
     ap.add_argument("--forcar", action="store_true",
                     help="converte mesmo se o lilypond sair com erro (usa o que foi capturado)")
+    ap.add_argument("--metadados", type=Path, metavar="JSON",
+                    help="licença e origem para o <identification> (campos de "
+                         "conversor/identificacao.py); por cima do \\header do arquivo")
     args = ap.parse_args(argv)
 
     if not args.arquivo.is_file():
         print(f"erro: arquivo não encontrado: {args.arquivo}", file=sys.stderr)
         return 2
+    extras = None
+    if args.metadados:
+        try:
+            extras = json.loads(args.metadados.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as erro:
+            print(f"erro: --metadados: {erro}", file=sys.stderr)
+            return 2
     try:
         status, gravados, avisos = converter(args.arquivo, args.saida, args.manter_temp,
-                                             args.todas, args.forcar)
+                                             args.todas, args.forcar, extras)
     except Exception as erro:       # erro do programa
         import traceback
         traceback.print_exc()

@@ -16,7 +16,7 @@ from music21 import defaults
 from music21 import (bar, clef, duration, key, layout, metadata, meter, note, chord, pitch,
                      spanner, stream, tie)
 
-from . import direcoes, impressao, notacao
+from . import direcoes, identificacao, impressao, notacao
 from .eventos import Figura
 
 QUATRO = Fraction(4)
@@ -67,6 +67,7 @@ class Montagem:
     dedos_de: dict = field(default_factory=dict)     # nº da 1ª nota do acorde -> dedilhado solto
     quintas: dict = field(default_factory=dict)      # pauta (1, 2...) -> {índice do compasso: fifths}
     escondidas: dict = field(default_factory=dict)   # id da pausa escondida -> quiáltera dela
+    extras: dict = field(default_factory=dict)       # licença e origem de fora do \header
     _avisados: set = field(default_factory=set)
 
     def avisar(self, texto):
@@ -368,9 +369,9 @@ def _sobrepoe(ocupado, novos):
 # Montagem
 # ---------------------------------------------------------------------------
 
-def montar(partitura, saida: Path) -> list[str]:
-    """Grava `saida` e devolve os avisos."""
-    m = Montagem(partitura, list(partitura.avisos))
+def montar(partitura, saida: Path, extras: dict | None = None) -> list[str]:
+    """Grava `saida` e devolve os avisos. `extras`: licença e origem (ver `identificacao`)."""
+    m = Montagem(partitura, list(partitura.avisos), extras=dict(extras or {}))
     sc = _construir(m)
     saida = Path(saida)
     _gravar(m, sc, saida)
@@ -942,6 +943,7 @@ def _pos_processar(m, saida: Path):
     impressao.dedilhado(raiz, m.ps, m.dedos_de)
     direcoes.aplicar(raiz, m.ps, m.medidas, m.pauta_xml)
     impressao.ligaduras(raiz, m.ps, _ids(m))
+    identificacao.aplicar(raiz, m.ps.metadados, m.extras)
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",
                      encoding="utf-8")

@@ -40,8 +40,9 @@ def nomes_de_saida(base: str, saida: Path | None, quantas: int) -> list[Path]:
 
 def converter_peca(arq: Path, tmp: Path, saida: Path | None = None, todas: bool = False,
                    forcar: bool = False, sem_midi: bool = True,
-                   timeout: int | None = None) -> Resultado:
-    """Converte `arq`. `tmp` guarda os intermediários e é de quem chama.
+                   timeout: int | None = None, metadados: dict | None = None) -> Resultado:
+    """Converte `arq`. `tmp` guarda os intermediários e é de quem chama. `metadados`: licença
+    e origem que o acervo sabe e o `\\header` não diz (ver `conversor/identificacao.py`).
 
     Levanta `lilypond.ErroConvertLy`, `lilypond.ErroLilypond` ou `ErroSemPartitura`.
     """
@@ -59,6 +60,6 @@ def converter_peca(arq: Path, tmp: Path, saida: Path | None = None, todas: bool 
         raise ErroSemPartitura(f"nenhuma partitura com notas em {arq.name}")
     for p, destino in zip(escolhidas, nomes_de_saida(arq.stem, saida, len(escolhidas))):
         destino.parent.mkdir(parents=True, exist_ok=True)
-        avisos = montagem.montar(p, destino)
+        avisos = montagem.montar(p, destino, metadados)
         resultado.gravadas.append(Gravada(p, destino, avisos))
     return resultado

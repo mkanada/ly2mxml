@@ -2,7 +2,7 @@
 """Converte UMA peça, confere com o MIDI do LilyPond e deixa tudo numa pasta (para o lote do app).
 
 Uso:
-    .venv/bin/python scripts/converter-uma.py ARQ.ly SAIDA/
+    .venv/bin/python scripts/converter-uma.py ARQ.ly SAIDA/ [--metadados JSON]
 
 Em SAIDA/ grava, por partitura convertida, `BASE[-N].musicxml` e `BASE[-N].mid` (o MIDI do
 próprio LilyPond, o gabarito) e `resultado.json`:
@@ -33,7 +33,7 @@ sys.path.insert(0, str(RAIZ))
 TIMEOUT = 180
 
 
-def converter(ly: Path, saida: Path) -> dict:
+def converter(ly: Path, saida: Path, metadados: dict | None = None) -> dict:
     from conversor import comparacao, lilypond, pipeline
 
     saida.mkdir(parents=True, exist_ok=True)
@@ -46,7 +46,7 @@ def converter(ly: Path, saida: Path) -> dict:
         tmp = Path(tmp)
         try:
             r = pipeline.converter_peca(ly, tmp, saida / f"{ly.stem}.musicxml", sem_midi=False,
-                                        timeout=TIMEOUT)
+                                        timeout=TIMEOUT, metadados=metadados)
         except lilypond.ErroConvertLy as e:
             return {**res, "status": "ERRO-convert", "erro": _ultima(e)}
         except lilypond.ErroLilypond as e:
@@ -88,11 +88,14 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("arquivo", type=Path)
     ap.add_argument("saida", type=Path)
+    ap.add_argument("--metadados", type=Path, metavar="JSON",
+                    help="licença e origem para o <identification> (ver conversor/identificacao.py)")
     args = ap.parse_args(argv)
     if not args.arquivo.is_file():
         print(f"erro: arquivo não encontrado: {args.arquivo}", file=sys.stderr)
         return 2
-    res = converter(args.arquivo, args.saida)
+    extras = json.loads(args.metadados.read_text(encoding="utf-8")) if args.metadados else None
+    res = converter(args.arquivo, args.saida, extras)
     (args.saida / "resultado.json").write_text(json.dumps(res, ensure_ascii=False, indent=1),
                                                encoding="utf-8")
     print(f"{args.arquivo.name}: {res['status']}", file=sys.stderr)
