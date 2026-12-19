@@ -62,6 +62,8 @@ class Montagem:
     implicitos: list = field(default_factory=list)   # rótulos dos compassos que não contam
     primeira_pauta: int = 0
     refs: dict = field(default_factory=dict)         # id(acorde) -> [(elemento, compasso, offset)]
+    n_pautas: int = 1
+    quintas: dict = field(default_factory=dict)      # pauta (1, 2...) -> {índice do compasso: fifths}
     _avisados: set = field(default_factory=set)
 
     def avisar(self, texto):
@@ -378,6 +380,7 @@ def _construir(m: Montagem):
 
     camadas = _camadas([a for lista in por_pauta.values() for a in lista])
     m.primeira_pauta = ativas[0]
+    m.n_pautas = len(ativas)
     numeros_voz = _atribuir_vozes(m, ativas, por_pauta, camadas)
 
     partes = {}
@@ -427,7 +430,8 @@ def _montar_pauta(m, ps, parte, n_pauta, base_voz, acordes, numeros, camadas, me
             n = _fifths_mais_proximo(a)
             m.avisar(f"armadura não tradicional na pauta {n_pauta}: usada a de {n} acidentes")
         md = compasso_de(a.t)
-        _inserir_atributo(m, por_medida, medidas, md, a.t, key.KeySignature(n), "armadura")
+        i = _inserir_atributo(m, por_medida, medidas, md, a.t, key.KeySignature(n), "armadura")
+        m.quintas.setdefault((base_voz - 1) // VOZES_POR_PAUTA + 1, {})[i] = n
     for f in ps.formulas:
         md = compasso_de(f.t)
         ts = meter.TimeSignature(f"{f.num}/{f.den}")
@@ -630,6 +634,7 @@ def _inserir_atributo(m, por_medida, medidas, md, t, obj, nome):
             i += 1
             offset = 0
     por_medida[i].insert(offset, obj)
+    return i
 
 
 def _preencher_voz(m, voz, md, pedacos, quialteras):
@@ -848,37 +853,11 @@ def _pos_processar(m, saida: Path):
         for compasso in parte.findall("measure"):
             if compasso.get("number") in m.implicitos:
                 compasso.set("implicit", "yes")
-            _numerar_armaduras(compasso)
     impressao.acidentes(raiz, m.ps)
     impressao.hastes(raiz, m.ps)
     impressao.feixes(raiz, m.ps)
+    impressao.armaduras(raiz, m.ps, m.n_pautas, m.quintas)
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",
                      encoding="utf-8")
 
-
-def _numerar_armaduras(compasso):
-    """Dá `number` à armadura (`<key>`) que o music21 deixa sem, pela pauta da nota seguinte.
-
-    Sem o número, a armadura valeria para todas as pautas da parte.
-    """
-    filhos = list(compasso)
-    for i, el in enumerate(filhos):
-        if el.tag != "attributes":
-            continue
-        chaves = [k for k in el.findall("key") if k.get("number") is None]
-        if not chaves or el.find("divisions") is not None:
-            continue          # as iniciais o music21 já numera quando as pautas diferem
-        staff = None
-        for seguinte in filhos[i + 1:]:
-            if seguinte.tag == "note":
-                staff = seguinte.findtext("staff")
-                break
-        if staff is None:
-            for anterior in reversed(filhos[:i]):
-                if anterior.tag == "note":
-                    staff = anterior.findtext("staff")
-                    break
-        if staff is not None:
-            for k in chaves:
-                k.set("number", staff)

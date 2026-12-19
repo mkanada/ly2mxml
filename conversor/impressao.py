@@ -91,3 +91,30 @@ def feixes(raiz, ps):
                 else:
                     valor = "forward hook" if nivel <= dir_ else "backward hook"
                 _novo(nota, "beam", valor, number=str(nivel))
+
+
+def armaduras(raiz, ps, pautas, quintas):
+    """Armadura de cada pauta em todo compasso em que ela muda.
+
+    `quintas`: `{pauta: {compasso: nº de acidentes}}`, com a pauta contada a partir de 1.
+    """
+    for parte in raiz.iter("part"):
+        for indice, compasso in enumerate(parte.findall("measure")):
+            for at in compasso.findall("attributes"):
+                _tirar(at, "key")
+            novas = {s: q[indice] for s, q in quintas.items() if indice in q}
+            if not novas:
+                continue
+            at = compasso.find("attributes")
+            if at is None or list(compasso).index(at) > 0 and compasso[0].tag in ("note", "backup"):
+                at = compasso.makeelement("attributes", {})
+                compasso.insert(0, at)
+            iguais = len(novas) == pautas and len(set(novas.values())) == 1
+            posicao = 1 if at.find("divisions") is not None else 0
+            for s in ([None] if iguais else sorted(novas)):
+                k = at.makeelement("key", {} if s is None else {"number": str(s)})
+                f = k.makeelement("fifths", {})
+                f.text = str(next(iter(novas.values())) if s is None else novas[s])
+                k.append(f)
+                at.insert(posicao, k)
+                posicao += 1
