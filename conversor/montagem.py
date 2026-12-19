@@ -856,6 +856,7 @@ def _pos_processar(m, saida: Path):
     impressao.acidentes(raiz, m.ps)
     impressao.hastes(raiz, m.ps)
     impressao.feixes(raiz, m.ps)
+    impressao.tremolos(raiz, m.ps)
     impressao.armaduras(raiz, m.ps, m.n_pautas, m.quintas)
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",

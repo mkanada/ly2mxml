@@ -33,6 +33,20 @@ def _tirar(pai, tag):
         pai.remove(el)
 
 
+def _notacoes(nota, grupo=None):
+    """O `<notations>` da nota (e, dentro dele, o `<grupo>`), criados se preciso."""
+    el = nota.find("notations")
+    if el is None:
+        el = _novo(nota, "notations")
+    if grupo is None:
+        return el
+    dentro = el.find(grupo)
+    if dentro is None:
+        dentro = el.makeelement(grupo, {})
+        el.append(dentro)
+    return dentro
+
+
 def _cabeca_de(nota, ps):
     """`(cabeça impressa, é a primeira parte da nota)`; `(None, False)` para pausa."""
     m = re.fullmatch(r"n(\d+)(\.\d+)?", nota.get("id") or "")
@@ -91,6 +105,41 @@ def feixes(raiz, ps):
                 else:
                     valor = "forward hook" if nivel <= dir_ else "backward hook"
                 _novo(nota, "beam", valor, number=str(nivel))
+
+
+def tremolos(raiz, ps):
+    """Traços na haste (`c4:16`) e trêmulo entre duas notas (`\\repeat tremolo`)."""
+    from .montagem import TIPOS
+    abertos = {}
+    for nota in raiz.iter("note"):
+        cabeca, primeira = _cabeca_de(nota, ps)
+        if cabeca is None or not primeira:
+            continue
+        acorde = nota.find("chord") is not None
+        if cabeca.tremolo and not acorde:
+            el = _notacoes(nota, "ornaments")
+            t = el.makeelement("tremolo", {"type": "single"})
+            t.text = str(cabeca.tremolo)
+            el.append(t)
+        if cabeca.vao:
+            # Cada nota é escrita com o valor do trêmulo inteiro e dura a metade.
+            nota.find("type").text = TIPOS[cabeca.fig]
+            _tirar(nota, "time-modification")
+            tm = _novo(nota, "time-modification")
+            for tag, texto in (("actual-notes", "2"), ("normal-notes", "1")):
+                el = tm.makeelement(tag, {})
+                el.text = texto
+                tm.append(el)
+            notacoes = nota.find("notations")
+            if notacoes is not None:
+                _tirar(notacoes, "tuplet")
+            if not acorde:
+                tipo = "stop" if cabeca.feixe in abertos else "start"
+                abertos[cabeca.feixe] = True
+                el = _notacoes(nota, "ornaments")
+                t = el.makeelement("tremolo", {"type": tipo})
+                t.text = str(max(cabeca.barras))
+                el.append(t)
 
 
 def armaduras(raiz, ps, pautas, quintas):
