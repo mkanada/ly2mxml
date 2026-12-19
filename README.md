@@ -29,6 +29,9 @@ Outras ferramentas (todas em `scripts/`, rodadas com `.venv/bin/python`):
 - `converter-todos.py [PECA...] [-j N]`: converte o acervo em paralelo e grava `saida/_resumo.csv`
   (o teste de regressão, versionado) e `saida/_avisos.log`; no fim diz o que mudou desde a rodada
   anterior.
+- `converter-uma.py ARQ.ly SAIDA/`: converte uma peça, confere com o MIDI e deixa em `SAIDA/` o
+  `.musicxml`, o `.mid` do LilyPond e um `resultado.json`. É o que o `tool/mutopia.py` do app
+  chama, dentro do `bwrap`, para cada peça do Mutopia.
 - `conferir.py PECA [-p N] [-c A-B]`: página HTML com o desenho do LilyPond ao lado do desenho do
   MusicXML (Verovio), para quando o MIDI bate mas algo parece errado.
 - `ly2json.sh`, `json-vs-midi.py`: diagnóstico da captura (eventos JSON e a comparação deles com o
