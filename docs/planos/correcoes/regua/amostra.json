@@ -1,0 +1,352 @@
+[
+ {
+  "n": 1,
+  "id": "71",
+  "arq": "dados/mutopia/71/bach-invention-11.ly",
+  "titulo": "Invention 11",
+  "sha256": "02689b8760752b9490598de3683c8b7064b6d13d2019561fa0b0ee4c2a569bee"
+ },
+ {
+  "n": 2,
+  "id": "74",
+  "arq": "dados/mutopia/74/anna-magdalena-03.ly",
+  "titulo": "Menuet",
+  "sha256": "b221377c045a053dbc495d940d7dec8b0c105c7db0a65bca11d6e21389369f97"
+ },
+ {
+  "n": 3,
+  "id": "75",
+  "arq": "dados/mutopia/75/anna-magdalena-04.ly",
+  "titulo": "Menuet",
+  "sha256": "aa6c19e6fecf20753591d739f9e6cf32f3d925fa8a50245c011c8928a1cd1d83"
+ },
+ {
+  "n": 4,
+  "id": "82",
+  "arq": "dados/mutopia/82/bach-english-suite-2-bourree-1.ly",
+  "titulo": "English Suite II: Bourree I",
+  "sha256": "b497d611cc1aa5387c3d40865c131eba2b3d07b6718fa7097107065636c9e0b5"
+ },
+ {
+  "n": 5,
+  "id": "139",
+  "arq": "dados/mutopia/139/ds_sonate_c.ly",
+  "titulo": "Sonata in C major",
+  "sha256": "71022252ed9da6f89836f14e07dc90a788aa11a2964e0a8856fb02761b445f5d"
+ },
+ {
+  "n": 6,
+  "id": "149",
+  "arq": "dados/mutopia/149/01-overture.ly",
+  "titulo": "Ouvertüre",
+  "sha256": "90db45236e1fe8b9048e39b135995ba0709ce722b0fc12563fbe81d1f5fc33ca"
+ },
+ {
+  "n": 7,
+  "id": "168",
+  "arq": "dados/mutopia/168/19-menuet.ly",
+  "titulo": "Menuet (Trio)",
+  "sha256": "c0d3a95abe1177d5145c1c7b5fab808052454c25108650ef40793f456e23286f"
+ },
+ {
+  "n": 8,
+  "id": "200",
+  "arq": "dados/mutopia/200/bwv797.ly",
+  "titulo": "Sinfonia 11",
+  "sha256": "03b6bcf3f948583f68ac41e5dd5983a883725ae7dc459b21437ac53efd597353"
+ },
+ {
+  "n": 9,
+  "id": "239",
+  "arq": "dados/mutopia/239/k574.ly",
+  "titulo": "Gigue in G Major",
+  "sha256": "6cdb9c0d45590a261ad688bb205a8ff57ba413976c540459ccc55cc4987ac8c9"
+ },
+ {
+  "n": 10,
+  "id": "341",
+  "arq": "dados/mutopia/341/dumka.ly",
+  "titulo": "Doumka",
+  "sha256": "31f5fdf9cff8db0a98d84d8eefc7954bd3c5cd682ca9a2d5505c9ce65e05345e"
+ },
+ {
+  "n": 11,
+  "id": "369",
+  "arq": "dados/mutopia/369/turpin.ly",
+  "titulo": "The St. Louis Rag",
+  "sha256": "8ade5af8da486ef5e2d1ef6fc33033cedf52c7bc404a5be690c7edd0ae7c14f6"
+ },
+ {
+  "n": 12,
+  "id": "425",
+  "arq": "dados/mutopia/425/k154.ly",
+  "titulo": "Fugue in G Minor KV 154/385k",
+  "sha256": "005f460accd50bf94e910adf8b3010731c86900c00aa4ab85bad9bf98757bc53"
+ },
+ {
+  "n": 13,
+  "id": "445",
+  "arq": "dados/mutopia/445/prelude.ly",
+  "titulo": "Prelude",
+  "sha256": "317de97852e22419d58c9ee22292a0556d4267cd5bef4279a8ae0eaefdb0e358"
+ },
+ {
+  "n": 14,
+  "id": "449",
+  "arq": "dados/mutopia/449/biga.ly",
+  "titulo": "Alice, Where Art Thou?",
+  "sha256": "f26c7ef2806ffbe35a3d902f647590564c5ad00c82f1ebf15e0a97ad24c4988a"
+ },
+ {
+  "n": 15,
+  "id": "471",
+  "arq": "dados/mutopia/471/Chop-28-15-lys/chopin_prelude_op28_no15.ly",
+  "titulo": "Prelude: Op. 28, No. 15",
+  "sha256": "346ab878445bf72b7317716a0d80a60c1094f77415f82b4c98db14c96198edb4"
+ },
+ {
+  "n": 16,
+  "id": "536",
+  "arq": "dados/mutopia/536/enchanted-island.ly",
+  "titulo": "Enchanted Island",
+  "sha256": "386f06643c10d6d2f155db673014007f6a43061ef35d206dd1789345dc19bf01"
+ },
+ {
+  "n": 17,
+  "id": "561",
+  "arq": "dados/mutopia/561/bwv848a.ly",
+  "titulo": "Das Wohltemperierte Clavier I, Praeludium III",
+  "sha256": "407836354aaf412593af98d7b49019423afcbb75e30e7a7b6129dd0d00e44f7f"
+ },
+ {
+  "n": 18,
+  "id": "623",
+  "arq": "dados/mutopia/623/TheGladiator.ly",
+  "titulo": "The Gladiator",
+  "sha256": "014e4aa9250e01542570bd899ba533a27c117a4439557cbe45477ce60b4d447c"
+ },
+ {
+  "n": 19,
+  "id": "624",
+  "arq": "dados/mutopia/624/TheInvincibleEagle.ly",
+  "titulo": "The Invincible Eagle",
+  "sha256": "d8c40a92dc7b23d39000a310d7971f4bd8eace10ab66de0a54e08cfeb6f26235"
+ },
+ {
+  "n": 20,
+  "id": "651",
+  "arq": "dados/mutopia/651/schumann-op68-03-chanson-fredonnee.ly",
+  "titulo": "Album pour la jeunesse - 3.Chanson fredonnée",
+  "sha256": "f6577f20a86b7728484d0af862581e0d68bfd82f63600f7251c8f0dd0ff9f03f"
+ },
+ {
+  "n": 21,
+  "id": "778",
+  "arq": "dados/mutopia/778/LVB_Sonate_10no1_1.ly",
+  "titulo": "Sonata No. 5 (1st Movement: Allegro molto e con brio)",
+  "sha256": "e39acf023308ce1ad500804a6858cb233e9c12babdffbb8aa45d6cf65fbee046"
+ },
+ {
+  "n": 22,
+  "id": "783",
+  "arq": "dados/mutopia/783/schumann-op68-11-sicilienne.ly",
+  "titulo": "Album pour la jeunesse - 11.Sicilienne",
+  "sha256": "f0a0b7874b357ecd5bc8684c356a39992e4c5816688be08f7a1056ec5a697975"
+ },
+ {
+  "n": 23,
+  "id": "803",
+  "arq": "dados/mutopia/803/Tschaikowsky-op37.8.ly",
+  "titulo": "The Seasons: August",
+  "sha256": "dbd53ae23e2a7188238f81b341dc73777fcd44931a1173dc72797eea7c677d62"
+ },
+ {
+  "n": 24,
+  "id": "806",
+  "arq": "dados/mutopia/806/BWV861_Praeludium16.ly",
+  "titulo": "Das Wohltemperierte Clavier I, Praeludium XVI",
+  "sha256": "83d1873b64a12ca794b7c80df700cd89d459e4527b4d621799d17063b37daa58"
+ },
+ {
+  "n": 25,
+  "id": "819",
+  "arq": "dados/mutopia/819/traditioner_af_swenska_folk_dansar.1.13.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 1st part, nr 13",
+  "sha256": "7ef3adc8c7f8d63b7097d3414cdf7c4434b283994b55c6bda3e5827fa9970b87"
+ },
+ {
+  "n": 26,
+  "id": "830",
+  "arq": "dados/mutopia/830/traditioner_af_swenska_folk_dansar.1.8.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 1st part, nr 8",
+  "sha256": "3d2931efa2c08b46e1fc298e213228f9faea5ebef01c9ff58b3c2d2720ebe050"
+ },
+ {
+  "n": 27,
+  "id": "832",
+  "arq": "dados/mutopia/832/traditioner_af_swenska_folk_dansar.2.15.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 2nd part, nr 15",
+  "sha256": "c01e8e2feeb39ca6f629c1e6a605388e8de648c0952e5b330b57db875ccc8797"
+ },
+ {
+  "n": 28,
+  "id": "839",
+  "arq": "dados/mutopia/839/traditioner_af_swenska_folk_dansar.2.30.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 2nd part, nr 30",
+  "sha256": "78ce69031fa5e04135a8c7228f8861bafd6e5420a8441fb71688ad59950af349"
+ },
+ {
+  "n": 29,
+  "id": "841",
+  "arq": "dados/mutopia/841/traditioner_af_swenska_folk_dansar.3.14.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 3rd part, nr 14",
+  "sha256": "93ac0b9caf9f62634b0dbbc531a85f7fd7dfa00d38fd10a78cc2933b42b0a5e8"
+ },
+ {
+  "n": 30,
+  "id": "859",
+  "arq": "dados/mutopia/859/traditioner_af_swenska_folk_dansar.1.18.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 1st part, nr 18",
+  "sha256": "ee48b04370413cca771c511e4491ec736126207682a21ac6402f7cea5225e719"
+ },
+ {
+  "n": 31,
+  "id": "861",
+  "arq": "dados/mutopia/861/traditioner_af_swenska_folk_dansar.1.20.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 1st part, nr 20",
+  "sha256": "aaa39c1f6e106c4f6f0d42d329ecc9fe8658d3a00dcce4f933382aaf27006c2e"
+ },
+ {
+  "n": 32,
+  "id": "875",
+  "arq": "dados/mutopia/875/traditioner_af_swenska_folk_dansar.3.19.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 3rd part, nr 19",
+  "sha256": "a2e47bee7da57122c516eff5595926309784825843bb5d5f45f76234a2523682"
+ },
+ {
+  "n": 33,
+  "id": "879",
+  "arq": "dados/mutopia/879/traditioner_af_swenska_folk_dansar.3.6.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 3rd part, nr 6",
+  "sha256": "8990de34fb67c1d63a9e498a65b96ffad12b785fc5722cb65d2c5f27e31e8755"
+ },
+ {
+  "n": 34,
+  "id": "1007",
+  "arq": "dados/mutopia/1007/K545-2.ly",
+  "titulo": "Sonata Facile - Second movement",
+  "sha256": "a0803833e41cc261aa9b0d7aec8f5256e97894bb7eac7bbc2457c7efd42ba9fe"
+ },
+ {
+  "n": 35,
+  "id": "1192",
+  "arq": "dados/mutopia/1192/SchubertF-D899-1-Impromptu.ly",
+  "titulo": "Impromptu in c-moll",
+  "sha256": "a4fd3a765d760a09a94099d9c6a695a67aabbad7cb49cdbb264e73debc26ee3a"
+ },
+ {
+  "n": 36,
+  "id": "1214",
+  "arq": "dados/mutopia/1214/Traviata_01.ly",
+  "titulo": "La Traviata - N1 Introduzione",
+  "sha256": "8636a5b63ce5a529ebd9e61e4e6dc65e106bf2da46dd28b2173be74c7fd60d2d"
+ },
+ {
+  "n": 37,
+  "id": "1328",
+  "arq": "dados/mutopia/1328/f9.ly",
+  "titulo": "Das Wohltemperierte Clavier II, Fuga IX",
+  "sha256": "f54db01f5cefa96d2e3c7b2ed36b58fbd38b1b017b0e43c0187c203babcd7397"
+ },
+ {
+  "n": 38,
+  "id": "1382",
+  "arq": "dados/mutopia/1382/rimsky-korsakov-op11-1.ly",
+  "titulo": "Impromptu",
+  "sha256": "0d2a39373d48a1db6eccfb5503c2e8abdd534638a8093947e5d5780dfaedce39"
+ },
+ {
+  "n": 39,
+  "id": "1480",
+  "arq": "dados/mutopia/1480/bwv-1006a_3.ly",
+  "titulo": "BWV 1006a - Gavotte en Rondeau",
+  "sha256": "59e93b8e0ade31f645a43a1595e3691d2f652d2f878ae282ca9899e53483ac2b"
+ },
+ {
+  "n": 40,
+  "id": "1497",
+  "arq": "dados/mutopia/1497/BWV-830-lys/BWV-830-1.ly",
+  "titulo": "Keyboard partita in E minor",
+  "sha256": "b6d20313205ec9a577774b4a640251da60b22291363b7802a203881f1e1af300"
+ },
+ {
+  "n": 41,
+  "id": "1517",
+  "arq": "dados/mutopia/1517/Traviata_16.ly",
+  "titulo": "La Traviata - N16 Coro baccanale",
+  "sha256": "f08658ee25f2ec8ae21e8795efe32525c506c54482e340276fa0e6f1ab8c2d92"
+ },
+ {
+  "n": 42,
+  "id": "1682",
+  "arq": "dados/mutopia/1682/Mazurka-Op33-No1.ly",
+  "titulo": "Mazurka: Op.33, No.1",
+  "sha256": "6159d0b54ae49d7776f1e1a07bad55ecaa3c878dd009d9ca19bf4b262edd003a"
+ },
+ {
+  "n": 43,
+  "id": "1693",
+  "arq": "dados/mutopia/1693/chopin_fantaisie-impromptu.ly",
+  "titulo": "Fantaisie-Impromptu",
+  "sha256": "3283d648e28120624ceaeec59cf2afc4bc25ef8ac18b1a3108c053c3f562cd33"
+ },
+ {
+  "n": 44,
+  "id": "1959",
+  "arq": "dados/mutopia/1959/chopin-op23-ballade-1-lys/chopin-op23-ballade-1.ly",
+  "titulo": "Première Ballade",
+  "sha256": "ecfc9a7732eee36468992ee3db916a70fa155774482e199826b4d0021e6b3dcf"
+ },
+ {
+  "n": 45,
+  "id": "1994",
+  "arq": "dados/mutopia/1994/debussy_Arabesque_2.ly",
+  "titulo": "Deuxième Arabesque",
+  "sha256": "81297616c57e3f1314de6b3eda2d607a73f052bbb031398c537ba85b255a399f"
+ },
+ {
+  "n": 46,
+  "id": "2024",
+  "arq": "dados/mutopia/2024/Tyrolienne.ly",
+  "titulo": "Tyrolienne turque",
+  "sha256": "074d8f24f414f3d56adc60894f3a47fe86142205df3f0d55cf5eb46ac0189c54"
+ },
+ {
+  "n": 47,
+  "id": "2034",
+  "arq": "dados/mutopia/2034/Fantasia.ly",
+  "titulo": "Fantasy in D minor",
+  "sha256": "67026a04b1dbd7ce9cb59c2f8f7ac72317dec9a62f5c44f1f7d43376f6f29b97"
+ },
+ {
+  "n": 48,
+  "id": "2083",
+  "arq": "dados/mutopia/2083/Czerny_Op_821_No_017.ly",
+  "titulo": "160 Eight-Measure Exercises, No. 17",
+  "sha256": "2499ea084d5721ae4a07c280011a95690adaddc012f271b2ca8a3f7e3f2fd098"
+ },
+ {
+  "n": 49,
+  "id": "2155",
+  "arq": "dados/mutopia/2155/in_may_piano.ly",
+  "titulo": "In May",
+  "sha256": "8cfcfa42d020834ecedfea6b8b8e2ffc27da2efa957b42109d44de179d442b48"
+ },
+ {
+  "n": 50,
+  "id": "2166",
+  "arq": "dados/mutopia/2166/Chop-28-8.ly",
+  "titulo": "Prélude 8",
+  "sha256": "a1ef338b6ba5f2d2c6484df57202ec0db1f3ed99ff3e6adb1fc36965c3acd8e0"
+ }
+]

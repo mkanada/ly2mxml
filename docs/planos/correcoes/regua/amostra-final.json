@@ -1,0 +1,352 @@
+[
+ {
+  "n": 1,
+  "id": "1267",
+  "arq": "dados/mutopia/1267/vase.ly",
+  "titulo": "Vase",
+  "sha256": "7a4005569e0be4496d359cfc6e6356780c769fcec1b5dc3ad83e16149cd23c6d"
+ },
+ {
+  "n": 2,
+  "id": "1004",
+  "arq": "dados/mutopia/1004/flat.ly",
+  "titulo": "Flat",
+  "sha256": "7a9aa7601fedfbb7b696eaceffe7ebad219b54422a50506ff5c7cbb4c6949229"
+ },
+ {
+  "n": 3,
+  "id": "545",
+  "arq": "dados/mutopia/545/bwv855a.ly",
+  "titulo": "Das Wohltemperierte Clavier I, Praeludium X",
+  "sha256": "8002c0ca90c92c60e1acd8afe817b807261ac76368410d46fd5327c3f430d5d0"
+ },
+ {
+  "n": 4,
+  "id": "615",
+  "arq": "dados/mutopia/615/KV331_1_2_var1.ly",
+  "titulo": "Sonate Opus KV 331 - Variation 1",
+  "sha256": "c26846471ed7c60712c88421483db8121d3a391742b948c2782321cd07b90e41"
+ },
+ {
+  "n": 5,
+  "id": "679",
+  "arq": "dados/mutopia/679/lanative.ly",
+  "titulo": "La Native",
+  "sha256": "b451ae1c77e689b7e49ef207ad050c41ffd5c91c4fde1f9154068223128738f8"
+ },
+ {
+  "n": 6,
+  "id": "1515",
+  "arq": "dados/mutopia/1515/Traviata_14.ly",
+  "titulo": "La Traviata - N14 Largo del Finale II",
+  "sha256": "ee86c63d00663160e6ca0dbb06a3bdb39d31b798d7d390a711e94f6e15b0e0d6"
+ },
+ {
+  "n": 7,
+  "id": "2148",
+  "arq": "dados/mutopia/2148/op840-3-lys/czerny-op840-3.ly",
+  "titulo": "50 Melodische Übungsstücke, No. 3",
+  "sha256": "462c27c54cd4b4db0fee32258a3b673c2774cb1cceab220fa2888e16bd3a0984"
+ },
+ {
+  "n": 8,
+  "id": "2076",
+  "arq": "dados/mutopia/2076/Czerny_Op_821_No_011.ly",
+  "titulo": "160 Eight-Measure Exercises, No. 11",
+  "sha256": "1d59cc898645fc133ee254a69c09814ca5c2a4f35aad59b66fc245964fbef837"
+ },
+ {
+  "n": 9,
+  "id": "2214",
+  "arq": "dados/mutopia/2214/Chop-28-22.ly",
+  "titulo": "Prélude 22",
+  "sha256": "338dc910cc75cb8847d94c177f01ee745c137007b6fdf90fde3216325341c2d9"
+ },
+ {
+  "n": 10,
+  "id": "352",
+  "arq": "dados/mutopia/352/winners.ly",
+  "titulo": "The Easy Winners",
+  "sha256": "5e678dff2eb666c63fff42227bc107e0b31919aed190bae3422375a91dbd964c"
+ },
+ {
+  "n": 11,
+  "id": "1024",
+  "arq": "dados/mutopia/1024/seven_variations_opuswoo78.ly",
+  "titulo": "Seven Variations - Opus WoO 78",
+  "sha256": "ce9ef765dfd7972c5694d0a26da84ef9dfe9ee0b65d52e8d5d8033139952a398"
+ },
+ {
+  "n": 12,
+  "id": "635",
+  "arq": "dados/mutopia/635/prelude.ly",
+  "titulo": "Carmen - Prelude",
+  "sha256": "eb185d3b2e692b282cae745d7a35b8c379bc7d7b2620c9b63429d49ee41ee4fb"
+ },
+ {
+  "n": 13,
+  "id": "1605",
+  "arq": "dados/mutopia/1605/Dussek_Op46_1.ly",
+  "titulo": "Six sonates faciles pour le Piano Forte (I)",
+  "sha256": "18376a80204e445d4989529faa2f17ce9342e91d0993aa8e674e3f32a32433da"
+ },
+ {
+  "n": 14,
+  "id": "866",
+  "arq": "dados/mutopia/866/traditioner_af_swenska_folk_dansar.1.34.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 1st part, nr 34",
+  "sha256": "186c5c01e59ecb65dbcdccd085cbc9223164cd8b33853beb09b0a8f54d50a864"
+ },
+ {
+  "n": 15,
+  "id": "777",
+  "arq": "dados/mutopia/777/LVB_Sonate_49no2_2.ly",
+  "titulo": "Sonata No. 20 (2nd Movement: Tempo di Menuetto)",
+  "sha256": "235b676a2f96e17db771d83275081b574e848efe4f38eecaec62ce0fa3541c5b"
+ },
+ {
+  "n": 16,
+  "id": "2077",
+  "arq": "dados/mutopia/2077/Czerny_Op_821_No_012.ly",
+  "titulo": "160 Eight-Measure Exercises, No. 12",
+  "sha256": "c5ddc59432d49a6390fb97f1f6389ddc4903ec769f924246f06e9bd9c8657c2d"
+ },
+ {
+  "n": 17,
+  "id": "957",
+  "arq": "dados/mutopia/957/LVB_Sonate_79_3.ly",
+  "titulo": "Sonata No. 25 (3rd Movement: Vivace)",
+  "sha256": "e631f2fb5a501321a30c4c3d7961c5549cca356ae4c6d08004da225307a750aa"
+ },
+ {
+  "n": 18,
+  "id": "1477",
+  "arq": "dados/mutopia/1477/bwv-1006a_2.ly",
+  "titulo": "BWV 1006a - Loure",
+  "sha256": "fe6d225432ba44cd3d3862549f77ecddec6f27182835335c3492f6e620aa243c"
+ },
+ {
+  "n": 19,
+  "id": "374",
+  "arq": "dados/mutopia/374/SchumannOp15No06.ly",
+  "titulo": "Kinderscenen - Wichtige Begebenheit",
+  "sha256": "943b26118a6c68a31db06c1848cea9efb3d36243d8bd1e9bb79ab2d742578fcd"
+ },
+ {
+  "n": 20,
+  "id": "2164",
+  "arq": "dados/mutopia/2164/waltz-op39-10.ly",
+  "titulo": "Waltz No. 10",
+  "sha256": "4c5185979521c4fc3f9a237db583f17f16e317e46b31110074a5e7f6e6ba3144"
+ },
+ {
+  "n": 21,
+  "id": "759",
+  "arq": "dados/mutopia/759/scriabine-op16-no1.ly",
+  "titulo": "Préludes opus 16 - 1.",
+  "sha256": "b8921a04d4142744048477f1455acb037769a1331dd464987ec94454b452c8c8"
+ },
+ {
+  "n": 22,
+  "id": "2131",
+  "arq": "dados/mutopia/2131/no_3.ly",
+  "titulo": "Gnossienne No. 3",
+  "sha256": "40ba504763fc74972c293b15fabb206bf513bc8e4a25ccc3aa587f983324bad3"
+ },
+ {
+  "n": 23,
+  "id": "234",
+  "arq": "dados/mutopia/234/sonatine-1-rondo.ly",
+  "titulo": "Sonatine I - Rondo",
+  "sha256": "918e76fe1618a5b0a99ca1ac47502cb587b041d6d8fad480ee443794c3ee556e"
+ },
+ {
+  "n": 24,
+  "id": "84",
+  "arq": "dados/mutopia/84/bach-english-suite-2-prelude.ly",
+  "titulo": "English Suite II: Gigue",
+  "sha256": "2312455f176d82c2b55466835401fded3a5811ea28c421e0d8fea9bd5b9f4f8d"
+ },
+ {
+  "n": 25,
+  "id": "59",
+  "arq": "dados/mutopia/59/bach-invention-13.ly",
+  "titulo": "Invention 13",
+  "sha256": "dabd266006e9dd5ae8584daa1e00ac08460ee8ac90cae6d0472f620d2eaeb7b5"
+ },
+ {
+  "n": 26,
+  "id": "335",
+  "arq": "dados/mutopia/335/peacherine.ly",
+  "titulo": "Peacherine Rag",
+  "sha256": "f8f4c999195b05417cf69c12db5abf568860e387effc9d0f2362fac237374eb6"
+ },
+ {
+  "n": 27,
+  "id": "658",
+  "arq": "dados/mutopia/658/valse.ly",
+  "titulo": "Valse",
+  "sha256": "3c5af8fcf06825d741a0ccca9c2ba60ccfd902baabf8e0cc01031bb9432f8e9b"
+ },
+ {
+  "n": 28,
+  "id": "1650",
+  "arq": "dados/mutopia/1650/liszt-consolation-no4.ly",
+  "titulo": "Consolation, S.172 No.4",
+  "sha256": "54e1013ad29f991237598db58e2e53c3230b186202fc7435402283f62385d1fb"
+ },
+ {
+  "n": 29,
+  "id": "2058",
+  "arq": "dados/mutopia/2058/rach-prelude23-10.ly",
+  "titulo": "Prelude Op. 23, No. 10",
+  "sha256": "0d2f6bbc4740b4112a7ef9c8802b7ea9dfb7a48676cf6703f7efd795513e0baa"
+ },
+ {
+  "n": 30,
+  "id": "1006",
+  "arq": "dados/mutopia/1006/BWV-510.ly",
+  "titulo": "Chorale setting \"Gib dich zufrieden und sei stille\" in F major",
+  "sha256": "3e0685079dbda2de8103c553988b456a5e78f6a0a95785642790d015af31fb17"
+ },
+ {
+  "n": 31,
+  "id": "217",
+  "arq": "dados/mutopia/217/25EF-08.ly",
+  "titulo": "La Gracieuse",
+  "sha256": "67a2b204b7a4757522fcdc67adf368df923cd2f9208da4bde7548b3365f73f7a"
+ },
+ {
+  "n": 32,
+  "id": "220",
+  "arq": "dados/mutopia/220/25EF-09.ly",
+  "titulo": "La Chasse",
+  "sha256": "dffb7f9c2d2b3f4a1fbcc24c1e6854909143188e5bea4f96be06f75599feaa89"
+ },
+ {
+  "n": 33,
+  "id": "863",
+  "arq": "dados/mutopia/863/traditioner_af_swenska_folk_dansar.1.27.ly",
+  "titulo": "Traditioner af Swenska Folk-Dansar, 1st part, nr 27",
+  "sha256": "602d7739bf8bdc1fb5ef57a1bb089ee310641ae5130d200cc36f2098bf8237d5"
+ },
+ {
+  "n": 34,
+  "id": "994",
+  "arq": "dados/mutopia/994/lvb_sonate_10no2_3.ly",
+  "titulo": "Sonata No. 6 (3rd Movement: Presto)",
+  "sha256": "cc28243001a13e4cbf02bc21e3768b5ef5a29583b7a7fd64874b40a3dc46d3d6"
+ },
+ {
+  "n": 35,
+  "id": "1476",
+  "arq": "dados/mutopia/1476/bwv-1006a_1.ly",
+  "titulo": "BWV 1006a - Prélude",
+  "sha256": "c109698c7a4f303930c397266223eadb860f50939c8e0c60ccca9e096a6efc27"
+ },
+ {
+  "n": 36,
+  "id": "2079",
+  "arq": "dados/mutopia/2079/Czerny_Op_821_No_014.ly",
+  "titulo": "160 Eight-Measure Exercises, No. 14",
+  "sha256": "e364973f605918ca0eccb3d301ecd71c20abd4e1f28f89699cbba0bd9a091bb8"
+ },
+ {
+  "n": 37,
+  "id": "63",
+  "arq": "dados/mutopia/63/bach-praeludium-10.ly",
+  "titulo": "Praeludium 10",
+  "sha256": "c01976cf16d4a6f7bf219836c924cbc0f5238ae9bba6f8a5ea3b7f7a5b813e4f"
+ },
+ {
+  "n": 38,
+  "id": "546",
+  "arq": "dados/mutopia/546/bwv855b.ly",
+  "titulo": "Das Wohltemperierte Clavier I, Fuga X",
+  "sha256": "5107bc9ba9b3e6178ec8ba5589d0d2f0836cbd6de36b32b1e762edcd74d3c1e3"
+ },
+ {
+  "n": 39,
+  "id": "218",
+  "arq": "dados/mutopia/218/25EF-03.ly",
+  "titulo": "La Pastorale",
+  "sha256": "be3b90be0fcfe7d92e34ef189cb633f7007e38ea8d5f290e4c3e5a988f097c81"
+ },
+ {
+  "n": 40,
+  "id": "212",
+  "arq": "dados/mutopia/212/hob-xvi-28-iii-presto.ly",
+  "titulo": "Sonate II, III - Presto",
+  "sha256": "396d861b912b5550a26a83452f799890f7286c2f6fdb2d2eee4d9c2f088bae1b"
+ },
+ {
+  "n": 41,
+  "id": "153",
+  "arq": "dados/mutopia/153/05-fuga.ly",
+  "titulo": "Fuga",
+  "sha256": "6da8a4d068a43439f3c15676f137ce47e7882d613ccff3568a6f3fd739874cba"
+ },
+ {
+  "n": 42,
+  "id": "206",
+  "arq": "dados/mutopia/206/bwv799.ly",
+  "titulo": "Sinfonia 13",
+  "sha256": "40d2857d8729404d4153c1e3c02a8c1d44ae2c5336cbfa9f467ded1fdaa8f3fb"
+ },
+ {
+  "n": 43,
+  "id": "172",
+  "arq": "dados/mutopia/172/bwv790.ly",
+  "titulo": "Sinfonia 4",
+  "sha256": "b5215e2474cb886445d1776948e6472ff04face78760a33c3ce8b7f6ab669b80"
+ },
+ {
+  "n": 44,
+  "id": "1899",
+  "arq": "dados/mutopia/1899/PineappleRag.ly",
+  "titulo": "Pineapple Rag",
+  "sha256": "747778b06d95d58e17eada42246326b05fbb7e1416dc9196f94d101934b3f67f"
+ },
+ {
+  "n": 45,
+  "id": "663",
+  "arq": "dados/mutopia/663/schumann-op68-18-moissonneurs.ly",
+  "titulo": "Album pour la jeunesse - 18.Chant des moissonneurs",
+  "sha256": "8aadd7cf57864a8835f29d2a2d6902a0af1e27c56645e5850c4cdb7e446a7317"
+ },
+ {
+  "n": 46,
+  "id": "185",
+  "arq": "dados/mutopia/185/hob-xvi-27-i-allegro-con-brio.ly",
+  "titulo": "Sonate I, I - Allegro con brio",
+  "sha256": "5d0a95f3667f72821f069b03189da9a6fdfd326fb1adb86b0bb12f838fdf7c94"
+ },
+ {
+  "n": 47,
+  "id": "2132",
+  "arq": "dados/mutopia/2132/enfantillages_pittoresques-lys/enfantillages_pittoresques.ly",
+  "titulo": "Enfantillages Pittoresques",
+  "sha256": "a244a9920bfd350e0e7981e204f6fd7ea4f37fb8e3396b291f630251e1b23cc5"
+ },
+ {
+  "n": 48,
+  "id": "1689",
+  "arq": "dados/mutopia/1689/SchubertF-D935-4-Impromptu.ly",
+  "titulo": "Impromptu in f-moll",
+  "sha256": "a8f42da510ac36231591387fa5d617e0931b475e2ccfb3761c00f76ceb057c45"
+ },
+ {
+  "n": 49,
+  "id": "140",
+  "arq": "dados/mutopia/140/bwv788.ly",
+  "titulo": "Sinfonia 2",
+  "sha256": "d851e655b96febdcf056df482901bad0ebd65670f7a832690a2cfb76067aa96f"
+ },
+ {
+  "n": 50,
+  "id": "1540",
+  "arq": "dados/mutopia/1540/EliteSyncopations.ly",
+  "titulo": "Elite Syncopations",
+  "sha256": "d060d0567e563df78f8d7acd9cb5e8ea4682de90c9ffa86ef1c76792bcb3b8a3"
+ }
+]
