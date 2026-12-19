@@ -16,7 +16,7 @@ from music21 import defaults
 from music21 import (bar, clef, duration, key, layout, metadata, meter, note, chord, pitch,
                      spanner, stream, tie)
 
-from . import impressao, notacao
+from . import direcoes, impressao, notacao
 from .eventos import Figura
 
 QUATRO = Fraction(4)
@@ -63,6 +63,8 @@ class Montagem:
     primeira_pauta: int = 0
     refs: dict = field(default_factory=dict)         # id(acorde) -> [(elemento, compasso, offset)]
     n_pautas: int = 1
+    medidas: list = field(default_factory=list)
+    pauta_xml: dict = field(default_factory=dict)    # pauta da captura -> número do <staff>
     quintas: dict = field(default_factory=dict)      # pauta (1, 2...) -> {índice do compasso: fifths}
     _avisados: set = field(default_factory=set)
 
@@ -381,6 +383,8 @@ def _construir(m: Montagem):
     camadas = _camadas([a for lista in por_pauta.values() for a in lista])
     m.primeira_pauta = ativas[0]
     m.n_pautas = len(ativas)
+    m.medidas = medidas
+    m.pauta_xml = {n: i for i, n in enumerate(ativas, 1)}
     numeros_voz = _atribuir_vozes(m, ativas, por_pauta, camadas)
 
     partes = {}
@@ -858,6 +862,7 @@ def _pos_processar(m, saida: Path):
     impressao.feixes(raiz, m.ps)
     impressao.tremolos(raiz, m.ps)
     impressao.armaduras(raiz, m.ps, m.n_pautas, m.quintas)
+    direcoes.aplicar(raiz, m.ps, m.medidas, m.pauta_xml)
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",
                      encoding="utf-8")

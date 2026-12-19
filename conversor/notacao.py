@@ -7,7 +7,7 @@ um por pedaço do acorde (um acorde que atravessa a barra tem mais de um).
 """
 from fractions import Fraction
 
-from music21 import (articulations, duration, dynamics, expressions, metadata, spanner, tempo)
+from music21 import (articulations, duration, expressions, metadata, spanner, tempo)
 
 QUATRO = Fraction(4)
 
@@ -63,8 +63,6 @@ def aplicar(m, ps, parte, n_pauta, acordes, obj_de, medidas, compasso_de, primei
         lista.sort(key=lambda a: (a.t, a.g))
 
     _decoracoes(m, acordes, obj_de)
-    _dinamicas(m, ps, parte, n_pauta, por_voz, obj_de, medidas, compasso_de)
-    _hairpins(m, ps, parte, n_pauta, por_voz)
     _expressoes(m, ps, parte, n_pauta, por_voz)
     _pedais(m, ps, parte, n_pauta, por_voz)
     _ottavas(m, ps, parte, n_pauta, acordes)
@@ -116,22 +114,6 @@ def _marcas(ps, n_pauta, tipos):
     return [x for x in ps.marcas if x.tipo in tipos and x.pauta == n_pauta]
 
 
-def _dinamicas(m, ps, parte, n_pauta, por_voz, obj_de, medidas, compasso_de):
-    for x in _marcas(ps, n_pauta, {"dinamica"}):
-        texto = x.dados["texto"]
-        if texto not in DINAMICAS:
-            m.avisar_uma_vez(f"dinâmica {texto} ignorada")
-            continue
-        a = _acorde_em(por_voz, x.voz, x.t, x.g)
-        refs = m.refs.get(id(a)) if a is not None and a.t == x.t else None
-        if refs:
-            _, md, off = refs[0]
-        else:
-            md = compasso_de(x.t)
-            off = (x.t - md.t0) * QUATRO
-        obj_de[id(md)].insert(off, dynamics.Dynamic(texto))
-
-
 def _pares(marcas, chave=lambda x: x.voz):
     """Emparelha início e fim, por chave (a voz, em geral), na ordem do tempo."""
     abertas, pares = {}, []
@@ -142,15 +124,6 @@ def _pares(marcas, chave=lambda x: x.voz):
         elif abertas.get(k):
             pares.append((abertas[k].pop(), x))
     return pares
-
-
-def _hairpins(m, ps, parte, n_pauta, por_voz):
-    for ini, fim in _pares(_marcas(ps, n_pauta, {"hairpin"})):
-        a, b = _acorde_em(por_voz, ini.voz, ini.t, ini.g), _acorde_em(por_voz, fim.voz, fim.t, fim.g)
-        if a is None or b is None or a is b or not m.refs.get(id(a)) or not m.refs.get(id(b)):
-            continue
-        cls = dynamics.Crescendo if ini.dados["forma"] == "cresc" else dynamics.Diminuendo
-        parte.insert(0, cls(m.refs[id(a)][0][0], m.refs[id(b)][0][0]))
 
 
 def _expressoes(m, ps, parte, n_pauta, por_voz):
