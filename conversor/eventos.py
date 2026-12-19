@@ -402,16 +402,17 @@ def _montar_acordes(ps, linhas):
 
 def _decorar(ps, linhas):
     """Pendura articulações, dedilhado e textos no acorde da mesma voz, no mesmo `(t, g)`; sem
-    acorde ali (pausa, espaço), vão para o primeiro acorde de notas que começa depois."""
-    por_voz = {}
+    acorde ali (a voz tem um espaço), vão para o de outra voz da mesma pauta que comece junto."""
+    por_instante = defaultdict(list)
     for voz in ps.vozes.values():
-        por_voz[voz.voz] = sorted((a for a in voz.acordes if a.alturas),
-                                  key=lambda a: (a.t, a.g))
+        for a in voz.acordes:
+            por_instante[(a.t, a.g)].append(a)
     for e in linhas:
-        acordes = por_voz.get(e["voz"], [])
-        t, g = _fr(e["t"]), _fr(e["g"])
-        alvo = next((a for a in acordes if (a.t, a.g) >= (t, g)), None)
-        if alvo is None:
+        # Primeiro a própria voz, depois a própria pauta; nota antes de pausa.
+        alvo = min(por_instante.get((_fr(e["t"]), _fr(e["g"])), []), default=None,
+                   key=lambda a: (a.voz != e["voz"], a.pauta != e["pauta"], not a.alturas))
+        if alvo is None or (alvo.voz != e["voz"] and alvo.pauta != e["pauta"] and e["pauta"]):
+            ps.avisos.append(f"{e['tipo']} sem nota nem pausa no instante, ignorado (c={e['c']})")
             continue
         if e["tipo"] == "articulacao":
             if e["nome"] not in alvo.art:

@@ -142,6 +142,16 @@
          #t
          #f)))
 
+% Sinais escritos dentro do acorde (`<d-. a'>`) não chegam aos ouvintes da voz.
+#(define (emitir-sinais-de-dentro ctx voz ev)
+   (let ((arts (ly:event-property ev 'articulations '())))
+     (for-each (lambda (a)
+                 (let ((c (ly:event-property a 'class)))
+                   (if (and (list? c) (memq 'articulation-event c))
+                       (emitir-marca ctx voz "articulacao"
+                                     `((nome . ,(captura-texto (ly:event-property a 'articulation-type))))))))
+               (if (list? arts) arts '()))))
+
 % Dedilhado escrito dentro do acorde (`<c-1 e-3>`).
 #(define (captura-dedos ev)
    (let ((arts (ly:event-property ev 'articulations '())))
@@ -273,11 +283,14 @@
       (listeners
        ((note-event eng ev) (set! notas (cons ev notas)))
        ((tie-event eng ev) (set! lig-acorde #t))
-       ((rest-event eng ev) (emitir-pausa ctx voz ev))
+       ((rest-event eng ev) (emitir-pausa ctx voz ev) (emitir-sinais-de-dentro ctx voz ev))
        ((multi-measure-rest-event eng ev) (emitir-pausa-compasso ctx voz ev))
        ((tuplet-span-event eng ev) (emitir-quialtera ctx voz ev))
        ;; Passo 18: notação (articulações, dinâmica, ligaduras de expressão, pedal...).
        ((articulation-event eng ev)
+        (emitir-marca ctx voz "articulacao"
+                      `((nome . ,(captura-texto (ly:event-property ev 'articulation-type))))))
+       ((multi-measure-articulation-event eng ev)      ; fermata numa pausa de compasso
         (emitir-marca ctx voz "articulacao"
                       `((nome . ,(captura-texto (ly:event-property ev 'articulation-type))))))
        ((arpeggio-event eng ev) (emitir-marca ctx voz "articulacao" '((nome . "arpeggio"))))
@@ -308,7 +321,8 @@
         (if (= (ly:event-property ev 'span-direction) -1)
             (captura-aviso ctx "tremolo escrito como notas simples"))))
       ((stop-translation-timestep eng)
-       (for-each (lambda (ev) (emitir-nota ctx voz ev lig-acorde)) (reverse notas))
+       (for-each (lambda (ev) (emitir-nota ctx voz ev lig-acorde) (emitir-sinais-de-dentro ctx voz ev))
+                 (reverse notas))
        (set! notas '())
        (set! lig-acorde #f)))))
 

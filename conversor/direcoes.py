@@ -1,4 +1,4 @@
-"""Dinâmicas, textos, andamentos e saltos, postos no MusicXML pronto.
+"""Dinâmicas, textos, andamentos, trinados e saltos, postos no MusicXML pronto.
 
 Cada símbolo impresso pelo LilyPond (linha `simbolo` da captura) vira uma `<direction>` no instante
 exato dele, mesmo quando não há nota ali (um `s4\\f` ou um contexto `\\new Dynamics`).
@@ -7,10 +7,18 @@ import re
 from bisect import bisect_right
 from fractions import Fraction
 
+from .impressao import _notacoes
 from .notacao import DINAMICAS
 
-# Glifo escrito como texto (`\\markup { \\musicglyph "scripts.segno" }`): vira <direction>.
-MARCAS = {"scripts.segno": "segno", "scripts.coda": "coda"}
+# Glifo escrito como texto (`\\markup { \\musicglyph "scripts.turn" }`): vira sinal na nota.
+GLIFOS = {"scripts.turn": "turn", "scripts.trill": "trill-mark", "scripts.prall": "inverted-mordent",
+          "scripts.mordent": "mordent", "scripts.ufermata": "fermata", "scripts.dfermata": "fermata",
+          "scripts.sforzato": "accent"}
+# Sinal escrito fora das vozes (num contexto `Dynamics`): nome do LilyPond -> elemento.
+SINAIS = {"accent": "accent", "staccato": "staccato", "tenuto": "tenuto", "marcato": "strong-accent",
+          "fermata": "fermata", "trill": "trill-mark", "prall": "inverted-mordent", "mordent": "mordent",
+          "turn": "turn"}
+MARCAS = {"scripts.segno": "segno", "scripts.coda": "coda"}      # viram <direction>
 GLIFO = re.compile(r"\b(?:scripts|accidentals|noteheads|rests|flags|clefs|dots|pedal|timesig)\.[\w.]+")
 TEXTOS = {"DynamicText", "DynamicTextSpanner", "TextScript", "MetronomeMark", "TextMark", "RehearsalMark",
           "SectionLabel", "JumpScript", "SostenutoPedal", "UnaCordaPedal", "MultiMeasureRestText"}
@@ -31,6 +39,7 @@ class Lugar:
         self.parte = next(raiz.iter("part"))
         self.compassos = self.parte.findall("measure")
         self.medidas = medidas
+        self.pautas = sorted({int(n.findtext("staff", "1")) for n in self.parte.iter("note")})
         self.inicios = [md.t0 for md in medidas]
         self.divisoes = int(next(raiz.iter("divisions")).text) * 4      # por semibreve
 
@@ -90,6 +99,21 @@ class Lugar:
         return max((q for q, nota in self.notas(i) if nota.findtext("staff", "1") == str(pauta)),
                    default=self.inicios[i])
 
+    def nota_em(self, t, pauta, parada=False, pausa=False):
+        """A nota da pauta em `t`; com `parada`, na falta dela, a última que começa antes. Com
+        `pausa`, uma pausa também serve."""
+        ultima = None
+        for i in (self.indice(t), self.indice(t, True)):
+            for instante, nota in self.notas(i):
+                if nota.find("grace") is not None or nota.findtext("staff", "1") != str(pauta) \
+                        or (nota.find("rest") is not None and not pausa):
+                    continue
+                if instante == t:
+                    return nota
+                if instante < t and (ultima is None or instante > ultima[0]):
+                    ultima = (instante, nota)
+        return ultima[1] if parada and ultima else None
+
 
 def _direcao(lugar, lado):
     return lugar.parte.makeelement("direction", {"placement": lado})
@@ -107,10 +131,15 @@ def aplicar(raiz, ps, medidas, pauta_xml):
         pauta = pauta_xml.get(s.pauta, 1)
         if s.nome == "Hairpin":
             _grampo(lugar, s, pauta, abertos, ps.fim)
+        elif s.nome == "TrillSpanner":
+            _trinado(lugar, s, pauta)
         elif s.nome in ("SegnoMark", "CodaMark"):
             d = _direcao(lugar, "above")
             _el(_el(d, "direction-type"), "segno" if s.nome == "SegnoMark" else "coda")
             lugar.inserir(s.t, pauta, d)
+        elif s.nome == "Script":
+            if s.texto in SINAIS:
+                _sinal(lugar, s, pauta, SINAIS[s.texto])
         elif s.nome in TEXTOS:
             _texto(lugar, s, pauta)
 
@@ -123,6 +152,8 @@ def _texto(lugar, s, pauta):
             _el(_el(d, "direction-type"), MARCAS[glifo])
             no_fim = s.t >= lugar.medidas[-1].t1
             lugar.inserir(lugar.ultima(s.t, pauta) if no_fim else s.t, pauta, d)
+        elif glifo in GLIFOS:
+            _sinal(lugar, s, pauta, GLIFOS[glifo])
     texto = " ".join(GLIFO.sub(" ", texto).split())
     dinamica = s.nome in ("DynamicText", "DynamicTextSpanner")
     embaixo = dinamica or s.nome in ("TextScript", "MultiMeasureRestText")
@@ -147,6 +178,28 @@ def _texto(lugar, s, pauta):
         lugar.inserir(lugar.ultima(s.t, pauta) if no_fim else s.t, pauta, d)
 
 
+def _sinal(lugar, s, pauta, sinal):
+    """Põe `<sinal>` nas notas debaixo do símbolo."""
+    articulacao = sinal in ("accent", "staccato", "tenuto", "strong-accent")
+    grupo = None if sinal == "fermata" else "articulations" if articulacao else "ornaments"
+    for nota in _alvos(lugar, s, pauta):
+        alvo = _notacoes(nota, grupo)
+        if alvo.find(sinal) is None:
+            _el(alvo, sinal)
+
+
+def _alvos(lugar, s, pauta):
+    """As notas que levam um sinal escrito como texto."""
+    if s.t >= lugar.medidas[-1].t1:                 # sobre a barra final: a última nota de cada pauta
+        achadas = [lugar.nota_em(s.t, p, parada=True) for p in lugar.pautas]
+    elif s.pauta:
+        nota = lugar.nota_em(s.t, pauta)
+        achadas = [nota if nota is not None else lugar.nota_em(s.t, pauta, pausa=True)]
+    else:                                           # entre as pautas: a primeira que tem nota ali
+        achadas = [n for p in lugar.pautas if (n := lugar.nota_em(s.t, p)) is not None][:1]
+    return [n for n in achadas if n is not None]
+
+
 def _grampo(lugar, s, pauta, abertos, fim_da_peca):
     fim = s.fim if s.fim is not None else fim_da_peca
     if fim <= s.t:
@@ -157,3 +210,15 @@ def _grampo(lugar, s, pauta, abertos, fim_da_peca):
         d = _direcao(lugar, "above" if s.lado > 0 else "below")
         _el(_el(d, "direction-type"), "wedge", type=tipo, number=str(numero))
         lugar.inserir(t, pauta, d, fim=tipo == "stop")
+
+
+def _trinado(lugar, s, pauta):
+    ini = lugar.nota_em(s.t, pauta, parada=True)
+    fim = lugar.nota_em(s.fim, pauta, parada=True) if s.fim is not None else None
+    if ini is None:
+        return
+    orn = _notacoes(ini, "ornaments")
+    if orn.find("trill-mark") is None:
+        _el(orn, "trill-mark")
+    _el(orn, "wavy-line", type="start", number="1")
+    _el(_notacoes(fim if fim is not None else ini, "ornaments"), "wavy-line", type="stop", number="1")
