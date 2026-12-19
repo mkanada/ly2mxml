@@ -40,3 +40,9 @@ não existir).
 ## Documentação
 
 - [Plano](docs/plano.md): objetivo, arquitetura, fases e riscos.
+
+## Licença
+
+Código sob a [licença MIT](LICENSE). Ela não cobre as partituras: cada peça do Mutopia, e o que se
+deriva dela (os MusicXML gerados e os gabaritos em `docs/planos/correcoes/regua/`), segue a licença
+indicada na própria peça.
