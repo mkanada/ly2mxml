@@ -60,14 +60,15 @@ class Lugar:
                 if e.find("grace") is None:
                     cursor += Fraction(int(e.findtext("duration")), self.divisoes)
 
-    def inserir(self, t, pauta, direcao, fim=False):
+    def inserir(self, t, pauta, direcao, fim=False, em_ordem=False):
         """Põe a `<direction>` antes da primeira nota da pauta em `t`; sem nota ali, no fim do
-        compasso, com `<backup>`."""
+        compasso, com `<backup>`. Com `em_ordem`, sempre no fim do compasso: o leitor casa o começo
+        e o fim do pedal pela ordem em que aparecem no arquivo, e não pelo instante."""
         i = self.indice(t, fim)
         compasso = self.compassos[i]
         _el(direcao, "staff", str(pauta))
         for instante, nota in self.notas(i):
-            if instante == t and nota.findtext("staff", "1") == str(pauta):
+            if instante == t and nota.findtext("staff", "1") == str(pauta) and not em_ordem:
                 compasso.insert(list(compasso).index(nota), direcao)
                 return
         # Sem nota em `t`: no fim do compasso, com o cursor levado até `t` e trazido de volta. Não dá
@@ -125,12 +126,17 @@ def aplicar(raiz, ps, medidas, pauta_xml):
         return
     lugar = Lugar(raiz, medidas)
     abertos = {}                        # número do wedge -> instante em que termina
-    for s in sorted(ps.simbolos, key=lambda s: s.t):
+    # No mesmo instante, o `*` do pedal vem antes do `Ped.`.
+    for s in sorted(ps.simbolos, key=lambda s: (s.t, s.nome == "SustainPedal" and "*" not in s.texto)):
         if s.pauta and s.pauta not in pauta_xml:
             continue
         pauta = pauta_xml.get(s.pauta, 1)
         if s.nome == "Hairpin":
             _grampo(lugar, s, pauta, abertos, ps.fim)
+        elif s.nome in ("SustainPedal", "PianoPedalBracket"):
+            _pedal(lugar, s, pauta)
+        elif s.nome == "OttavaBracket":
+            _oitava(lugar, s, pauta)
         elif s.nome == "TrillSpanner":
             _trinado(lugar, s, pauta)
         elif s.nome in ("SegnoMark", "CodaMark"):
@@ -198,6 +204,41 @@ def _alvos(lugar, s, pauta):
     else:                                           # entre as pautas: a primeira que tem nota ali
         achadas = [n for p in lugar.pautas if (n := lugar.nota_em(s.t, p)) is not None][:1]
     return [n for n in achadas if n is not None]
+
+
+def _pedal(lugar, s, pauta):
+    """`Ped.` e `*`, ou as duas pontas do colchete."""
+    if s.nome == "PianoPedalBracket":
+        pontas = [(s.t, "start"), (s.fim, "stop")]
+    else:
+        pontas = [(s.t, tipo) for marca, tipo in (("*", "stop"), ("Ped", "start")) if marca in s.texto]
+    colchete = "yes" if s.nome == "PianoPedalBracket" else "no"
+    for t, tipo in pontas:
+        if t is not None:
+            d = _direcao(lugar, "below")
+            _el(_el(d, "direction-type"), "pedal", type=tipo, line=colchete,
+                sign="no" if colchete == "yes" else "yes")
+            lugar.inserir(t, pauta, d, fim=t >= lugar.medidas[-1].t1, em_ordem=True)
+
+
+def _oitava(lugar, s, pauta):
+    """`\\ottava`: começa antes da primeira nota e termina depois da última debaixo da linha."""
+    ultima = lugar.nota_em(s.fim, pauta, parada=True) if s.fim is not None else None
+    if ultima is None:
+        return
+    tamanho = str(7 * abs(s.numero or 1) + 1)
+    d = _direcao(lugar, "above" if s.numero >= 0 else "below")
+    _el(_el(d, "direction-type"), "octave-shift", type="down" if s.numero >= 0 else "up", size=tamanho,
+        number=str(pauta))
+    lugar.inserir(s.t, pauta, d)
+    d = _direcao(lugar, "above" if s.numero >= 0 else "below")
+    _el(_el(d, "direction-type"), "octave-shift", type="stop", size=tamanho, number=str(pauta))
+    _el(d, "staff", str(pauta))
+    compasso = next(c for c in lugar.compassos if any(e is ultima for e in c))
+    k = next(i for i, e in enumerate(compasso) if e is ultima) + 1
+    while k < len(compasso) and compasso[k].tag == "note" and compasso[k].find("chord") is not None:
+        k += 1
+    compasso.insert(k, d)
 
 
 def _grampo(lugar, s, pauta, abertos, fim_da_peca):

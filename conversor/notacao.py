@@ -1,15 +1,11 @@
-"""Notação que não muda as notas tocadas (passo 18): articulações, ornamentos, dinâmica,
-ligaduras de expressão, pedal, andamento, `\\ottava`, dedilhado, textos e metadados.
+"""Notação que não muda as notas tocadas (passo 18): articulações, ornamentos e metadados. O que
+não se prende a uma nota (dinâmica, texto, pedal...) fica em `direcoes`.
 
 Chamado por `montagem._montar_pauta` depois que as notas de uma pauta estão nos compassos. As
 notas criadas ficam em `Montagem.refs`: `id(acorde)` → lista de `(elemento, compasso, offset)`,
 um por pedaço do acorde (um acorde que atravessa a barra tem mais de um).
 """
-from fractions import Fraction
-
-from music21 import articulations, expressions, metadata, spanner
-
-QUATRO = Fraction(4)
+from music21 import articulations, expressions, metadata
 
 # Articulações do LilyPond (`articulation-type`) → classes do music21.
 ARTICULACOES = {
@@ -50,31 +46,14 @@ DINAMICAS = {"pppppp", "ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff",
              "fffff", "ffffff", "fp", "sf", "sfp", "sfpp", "sfz", "sffz", "rfz", "rf", "fz", "sp",
              "spp", "pf", "n"}
 
-OTTAVAS = {1: "8va", -1: "8vb", 2: "15ma", -2: "15mb"}
-
-
-def aplicar(m, ps, parte, n_pauta, acordes):
-    """Aplica a notação desta pauta."""
-    por_voz = {}
-    for a in acordes:
-        if a.alturas:
-            por_voz.setdefault(a.voz, []).append(a)
-    for lista in por_voz.values():
-        lista.sort(key=lambda a: (a.t, a.g))
-
-    _decoracoes(m, acordes)
-    _pedais(m, ps, parte, n_pauta, por_voz)
-    _ottavas(m, ps, parte, n_pauta, acordes)
-
 
 # ---------------------------------------------------------------------------
 # Em cada acorde: articulações e ornamentos
 # ---------------------------------------------------------------------------
 
-def _decoracoes(m, acordes):
+def aplicar(m, acordes):
+    """Põe as articulações e os ornamentos de cada acorde na primeira nota escrita dele."""
     for a in acordes:
-        if not a.art:
-            continue
         refs = m.refs.get(id(a))
         if not refs:
             continue
@@ -92,68 +71,6 @@ def _decoracoes(m, acordes):
                 elem.expressions.append(orn)
             else:
                 m.avisar_uma_vez(f"articulação {nome} ignorada")
-
-
-# ---------------------------------------------------------------------------
-# Marcas com início e fim
-# ---------------------------------------------------------------------------
-
-def _acorde_em(por_voz, voz, t, g):
-    """O acorde de notas da voz em `(t, g)` ou, na falta, o primeiro depois."""
-    return next((a for a in por_voz.get(voz, []) if (a.t, a.g) >= (t, g)), None)
-
-
-def _marcas(ps, n_pauta, tipos):
-    return [x for x in ps.marcas if x.tipo in tipos and x.pauta == n_pauta]
-
-
-def _pares(marcas, chave=lambda x: x.voz):
-    """Emparelha início e fim, por chave (a voz, em geral), na ordem do tempo."""
-    abertas, pares = {}, []
-    for x in sorted(marcas, key=lambda x: (x.t, x.g)):
-        k = chave(x)
-        if x.dados["dir"] == "inicio":
-            abertas.setdefault(k, []).append(x)
-        elif abertas.get(k):
-            pares.append((abertas[k].pop(), x))
-    return pares
-
-
-def _pedais(m, ps, parte, n_pauta, por_voz):
-    tipos = {"sustain": "sustain", "sostenuto": "sostenuto", "unacorda": "una-corda"}
-    marcas = _marcas(ps, n_pauta, {"pedal"})
-    for nome, tipo in tipos.items():
-        for ini, fim in _pares([x for x in marcas if x.dados["nome"] == nome]):
-            a = _acorde_em(por_voz, ini.voz, ini.t, ini.g)
-            b = _acorde_em(por_voz, fim.voz, fim.t, fim.g)
-            if a is None or b is None or not m.refs.get(id(a)) or not m.refs.get(id(b)):
-                continue
-            ini_elem, fim_elem = m.refs[id(a)][0][0], m.refs[id(b)][0][0]
-            if ini_elem is fim_elem:
-                continue
-            marca = expressions.PedalMark(ini_elem, fim_elem)
-            marca.pedalType = expressions.PedalType.Sustain if tipo == "sustain" else (
-                expressions.PedalType.Sostenuto if tipo == "sostenuto"
-                else expressions.PedalType.Soft)
-            marca.pedalForm = expressions.PedalForm.Line
-            parte.insert(0, marca)
-
-
-def _ottavas(m, ps, parte, n_pauta, acordes):
-    eventos = sorted(ps.ottavas.get(n_pauta, []))
-    for i, (t, n) in enumerate(eventos):
-        if n == 0:
-            continue
-        fim = eventos[i + 1][0] if i + 1 < len(eventos) else ps.fim
-        tipo = OTTAVAS.get(n)
-        if tipo is None:
-            m.avisar_uma_vez(f"\\ottava #{n} fora da tabela: ignorada")
-            continue
-        notas = [a for a in acordes if a.alturas and a.g == 0 and t <= a.t < fim]
-        notas = [r for a in notas for r in m.refs.get(id(a), [])]
-        if len(notas) < 2:
-            continue
-        parte.insert(0, spanner.Ottava(notas[0][0], notas[-1][0], type=tipo, transposing=False))
 
 
 # ---------------------------------------------------------------------------

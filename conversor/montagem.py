@@ -486,7 +486,7 @@ def _montar_pauta(m, ps, parte, n_pauta, base_voz, acordes, numeros, camadas, me
             _preencher_voz(m, v, md, [], qi)
             obj.insert(0, v)
         parte.insert(md.t0 * QUATRO, obj)
-    notacao.aplicar(m, ps, parte, n_pauta, acordes)
+    notacao.aplicar(m, acordes)
 
 
 def _estilo_da_formula(ps, n_pauta, t):
