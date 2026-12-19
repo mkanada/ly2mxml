@@ -206,6 +206,26 @@ e `pos`; o leitor pendura as de **acorde** no acorde da mesma voz em `(t, g)` ou
   valores em texto. A captura reconstrói o `\score` para entregá-los ao engraver de `Score`
   pela propriedade `capturaMetadados`.
 
+### Impressão das notas (formato 3, correção 02)
+
+O formato 3 só **acrescenta**; o leitor aceita o 1, o 2 e o 3. Os exemplos acima são do formato 2; o
+exemplo vigente é o arquivo `testes/ly/01-contrato.eventos.jsonl`.
+
+Toda linha `nota` ganha `n`: o número da nota na partitura, a partir de 1. Antes do `fim` sai uma
+linha `cabeca` por nota, com o mesmo `n`, dizendo como o LilyPond a imprimiu:
+
+```json
+{"tipo":"cabeca","p":1,"n":7,"acidente":true,"cautela":false,"haste":1,"feixe":2,"barras":[1,2],"vao":0,"tremolo":0}
+```
+
+- `acidente`: a nota saiu com acidente. `cautela`: entre parênteses (`cis'?`).
+- `haste`: `1` para cima, `-1` para baixo, `0` sem haste ou sem como saber (barra de colcheia entre as
+  duas pautas).
+- `feixe`: número da barra de colcheia que une a nota às outras; `0` sem barra. `barras`: quantas
+  barras à esquerda e à direita da haste.
+- `vao`: maior que `0` quando a barra é de trêmulo entre duas notas (`\repeat tremolo`).
+- `tremolo`: quantos traços a haste tem (`c4:16` tem 2).
+
 ### Avisos
 
 ```json

@@ -93,7 +93,7 @@
 
 % Primeira linha do arquivo, uma vez só, quando este arquivo é carregado
 % (antes do .ly do usuário, que vem depois no envelope).
-#(emitir `((tipo . "cabecalho") (formato . 2) (lilypond . ,(lilypond-version))))
+#(emitir `((tipo . "cabecalho") (formato . 3) (lilypond . ,(lilypond-version))))
 
 % Contadores por partitura (passo 03): voz e pauta recomeçam a cada `\score`.
 % São zerados no `initialize` do engraver de `Score`, criado antes das pautas
@@ -101,6 +101,10 @@
 #(define captura-n-partitura 0)
 #(define captura-n-voz 0)
 #(define captura-n-pauta 0)
+% Correção 02: número de cada nota da partitura, e de evento `note-event` para esse número. A linha
+% `cabeca`, emitida no fim, usa o mesmo número para dizer como a nota foi impressa.
+#(define captura-n-nota 0)
+#(define captura-notas (make-hash-table))
 % De contexto `Staff` para número da pauta. O engraver de pauta (passo 04)
 % registra aqui; a voz consulta na hora do evento (segue o `\change Staff`).
 % Pautas que não são `Staff` (RhythmicStaff, TabStaff...) não entram: a voz
@@ -137,6 +141,11 @@
          #t
          #f)))
 
+#(define (captura-numerar-nota ev)
+   (set! captura-n-nota (1+ captura-n-nota))
+   (hashq-set! captura-notas ev captura-n-nota)
+   captura-n-nota)
+
 #(define (emitir-nota ctx voz ev lig-acorde)
    (let ((pitch (ly:event-property ev 'pitch)))
 
@@ -151,7 +160,7 @@
                 (def-flag (ly:context-grob-definition ctx 'Flag))
                 (cortada (equal? "grace"
                                  (assoc-get 'stroke-style (if (pair? def-flag) def-flag '()) #f)))
-                (base (append `((tipo . "nota"))
+                (base (append `((tipo . "nota") (n . ,(captura-numerar-nota ev)))
                               (campos-voz ctx voz)
                               `((altura . ,(objeto `((oitava . ,(ly:pitch-octave pitch))
                                                     (nota . ,(ly:pitch-notename pitch))
@@ -404,6 +413,56 @@
                cmd))
          (else (list (format #f "~a" cmd)))))
 
+% Correção 02: como cada nota foi impressa. Os símbolos (grobs) só estão completos no fim da
+% partitura; por isso o engraver de `Score` guarda as cabeças de nota e as descreve no `finalize`.
+#(define (captura-vivo? g) (and (ly:grob? g) (pair? (ly:grob-basic-properties g))))
+
+% Barra de colcheia entre duas pautas: a direção das hastes só existe depois do espaçamento, e
+% perguntar antes derruba o LilyPond.
+#(define (captura-entre-pautas? feixe)
+   (let* ((arr (ly:grob-object feixe 'stems #f))
+          (pautas (if arr
+                      (map (lambda (h) (ly:grob-object h 'staff-symbol #f)) (ly:grob-array->list arr))
+                      '())))
+     (and (pair? pautas) (any (lambda (s) (not (eq? s (car pautas)))) (cdr pautas)))))
+
+#(define (emitir-cabeca p grob feixes)
+   (let* ((ev (event-cause grob))
+          (n (and ev (hashq-ref captura-notas ev #f)))
+          (acid (ly:grob-object grob 'accidental-grob #f))
+          (haste (ly:grob-object grob 'stem #f))
+          (haste (and (captura-vivo? haste) haste))
+          (feixe (and haste (ly:grob-object haste 'beam #f)))
+          (feixe (and (captura-vivo? feixe) feixe))
+          (trem (and haste (ly:grob-object haste 'tremolo-flag #f)))
+          ;; O acidente da nota que chega ligada só sai se a ligadura quebrar a linha.
+          (impresso (and (captura-vivo? acid)
+                         (or (not (ly:grob-object acid 'tie #f))
+                             (eq? #t (ly:grob-property acid 'forced #f)))))
+          ;; Barra numa figura que não tem colchete (semínima, mínima, semibreve) é de trêmulo.
+          (sem-colchete (and feixe (<= (ly:grob-property haste 'duration-log 2) 2)))
+          (visivel (and haste (>= (ly:grob-property grob 'duration-log 0) 1)
+                        (ly:grob-property-data haste 'stencil)
+                        (not (and feixe (captura-entre-pautas? feixe)))))
+          (beaming (if feixe (ly:grob-property haste 'beaming '()) '()))
+          (quantos (lambda (x) (if (list? x) (length x) 0))))
+     (if n
+         (emitir `((tipo . "cabeca") (p . ,p) (n . ,n)
+                   (acidente . ,(and impresso #t))
+                   (cautela . ,(and impresso
+                                    (eq? #t (ly:grob-property acid 'parenthesized #f))))
+                   (haste . ,(if visivel (ly:grob-property haste 'direction 0) 0))
+                   (feixe . ,(if feixe
+                                 (or (hashq-ref feixes feixe #f)
+                                     (let ((k (1+ (hash-count (const #t) feixes))))
+                                       (hashq-set! feixes feixe k) k))
+                                 0))
+                   (barras . ,(if (pair? beaming)
+                                  (list (quantos (car beaming)) (quantos (cdr beaming)))
+                                  '(0 0)))
+                   (vao . ,(if feixe (max (ly:grob-property feixe 'gap-count 0) (if sem-colchete 1 0)) 0))
+                   (tremolo . ,(if (captura-vivo? trem) (ly:grob-property trem 'flag-count 0) 0)))))))
+
 % Engraver de Score: partitura/fim (passo 02), zeramento dos contadores
 % (passo 03) e a parte de tempo (passo 04): `compasso`, `formula`, `barra`,
 % `repeticao` e os ouvintes de `volta`, `rep-inicio` e `rep-fim`.
@@ -414,13 +473,18 @@
          (compasso-ant #f)
          (pos-ant #f)
          (formula-ant #f)
-         (metadados-emitidos #f))
+         (metadados-emitidos #f)
+         (cabecas '()))
      (make-engraver
+      (acknowledgers
+       ((note-head-interface eng grob fonte) (set! cabecas (cons grob cabecas))))
       ((initialize eng)
        (set! captura-n-voz 0)
        (set! captura-n-pauta 0)
        (set! captura-pautas (make-hash-table))
        (set! captura-vistos (make-hash-table))
+       (set! captura-n-nota 0)
+       (set! captura-notas (make-hash-table))
        (emitir `((tipo . "partitura") (p . ,p)
                  (so_midi . ,(eq? #t (ly:context-property ctx 'capturaSoMidi #f))))))
       (listeners
@@ -490,6 +554,8 @@
                              (campos-tempo ctx)
                              `((cmds . ,(map captura-comando-repeticao cmds))))))))
       ((finalize eng)
+       (let ((feixes (make-hash-table)))
+         (for-each (lambda (g) (if (captura-vivo? g) (emitir-cabeca p g feixes))) (reverse cabecas)))
        (emitir `((tipo . "fim") (p . ,p)
                  (t . ,(fracao (ly:moment-main (ly:context-current-moment ctx))))))))))
 

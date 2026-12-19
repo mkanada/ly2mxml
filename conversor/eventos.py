@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-FORMATOS = (1, 2)       # o 2 acrescenta as linhas de notação (passo 18); o leitor aceita os dois
+FORMATOS = (1, 2, 3)    # 2: linhas de notação (passo 18); 3: linhas `cabeca`
 
 ZERO = Fraction(0)
 # Maior distância entre o fim de uma nota ligada e o acorde de destino na mesma voz (um arpejo
@@ -28,6 +28,20 @@ class Altura:
     nota: int            # 0 = dó ... 6 = si
     alt: Fraction        # em tons: 1/2 = sustenido
     midi: int
+    n: int = 0           # número da nota na captura (0: formato antigo)
+
+
+@dataclass(slots=True)
+class Cabeca:
+    """Como o LilyPond imprimiu uma nota."""
+    acidente: bool
+    cautela: bool        # acidente entre parênteses
+    haste: int           # 1 para cima, -1 para baixo, 0 sem haste ou não se sabe
+    feixe: int           # número da barra de colcheia (0: nenhuma)
+    barras: tuple        # barras à esquerda e à direita da haste
+    vao: int             # > 0: trêmulo entre duas notas
+    tremolo: int         # traços na haste
+    fig: int = 2
 
 
 @dataclass(slots=True)
@@ -176,17 +190,18 @@ class Partitura:
     ottavas: dict[int, list[tuple]] = field(default_factory=dict)  # pauta -> [(t, n)]
     estilos_formula: dict[int, list[tuple]] = field(default_factory=dict)  # pauta -> [(t, estilo)]
     metadados: dict = field(default_factory=dict)
+    cabecas: dict[int, Cabeca] = field(default_factory=dict)   # número da nota -> impressão
 
 
 def _fr(x):
     return Fraction(x)
 
 
-def _altura(d, midi=None):
+def _altura(d, midi=None, n=0):
     nota, oitava, alt = d["nota"], d["oitava"], _fr(d["alt"])
     if midi is None:
         midi = 60 + 12 * oitava + (0, 2, 4, 5, 7, 9, 11)[nota] + int(alt * 2)
-    return Altura(oitava, nota, alt, midi)
+    return Altura(oitava, nota, alt, midi, n)
 
 
 def _figura(e):
@@ -281,6 +296,9 @@ def ler_linhas(linhas) -> list[Partitura]:
             da(p).estilos_formula.setdefault(e["pauta"], []).append((_fr(e["t"]), e["estilo"]))
         elif tipo == "metadados":
             da(p).metadados = dict(e["campos"])
+        elif tipo == "cabeca":
+            da(p).cabecas[e["n"]] = Cabeca(e["acidente"], e["cautela"], e["haste"], e["feixe"],
+                                           tuple(e["barras"]), e["vao"], e["tremolo"])
         elif tipo == "fim":
             da(p).fim = _fr(e["t"])
         elif tipo == "aviso":
@@ -295,6 +313,9 @@ def ler_linhas(linhas) -> list[Partitura]:
                     alvo.avisos.append(f"linha de tipo desconhecido ignorada: {tipo}")
 
     for p, ps in partituras.items():
+        for e in notas.get(p, []):
+            if e.get("n") in ps.cabecas:
+                ps.cabecas[e["n"]].fig = e["fig"]
         _montar_acordes(ps, notas.get(p, []))
         _ligaduras(ps)
         _decorar(ps, decoracoes.get(p, []))
@@ -344,7 +365,7 @@ def _montar_acordes(ps, linhas):
                     ps.avisos.append(f"altura repetida no acorde removida (c={e['c']}, t={t})")
                     continue
                 vistos.add(e["midi"])
-                alturas.append(_altura(e["altura"], e["midi"]))
+                alturas.append(_altura(e["altura"], e["midi"], e.get("n", 0)))
                 ligs.append(bool(e["lig"]))
             primeiro = grupo[0]
             if voz not in ps.vozes:

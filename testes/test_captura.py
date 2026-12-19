@@ -26,4 +26,4 @@ def test_cada_linha_e_um_json_valido_nas_tres_primeiras_pecas_de_teste(tmp_path)
                             str(tmp_path)], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         linhas = [json.loads(l) for l in open(tmp_path / f"{nome}.eventos.jsonl")]
-        assert linhas[0] == {"tipo": "cabecalho", "formato": 2, "lilypond": "2.26.0"}
+        assert linhas[0] == {"tipo": "cabecalho", "formato": 3, "lilypond": "2.26.0"}

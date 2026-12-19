@@ -119,8 +119,8 @@ def test_acorde_com_duracoes_diferentes_separa_e_avisa(tmp_path):
 
 
 def test_formato_diferente(tmp_path):
-    c = jsonl(tmp_path, {"tipo": "cabecalho", "formato": 3, "lilypond": "x"})
-    with pytest.raises(eventos.ErroFormato, match="formato 3"):
+    c = jsonl(tmp_path, {"tipo": "cabecalho", "formato": 4, "lilypond": "x"})
+    with pytest.raises(eventos.ErroFormato, match="formato 4"):
         eventos.ler(c)
 
 
