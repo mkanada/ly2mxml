@@ -9,12 +9,14 @@ import xml.etree.ElementTree as ET
 from bisect import bisect_right
 from dataclasses import dataclass, field
 from fractions import Fraction
+from math import lcm
 from pathlib import Path
 
+from music21 import defaults
 from music21 import (bar, clef, duration, key, layout, metadata, meter, note, chord, pitch,
                      spanner, stream, tie)
 
-from . import notacao
+from . import impressao, notacao
 from .eventos import Figura
 
 QUATRO = Fraction(4)
@@ -706,11 +708,12 @@ def _durs_da_peca(p, ql, quialtera):
     return _duracoes(ql)
 
 
-def _criar_elemento(a, d, interno_ant, interno_prox, inicio, fim):
+def _criar_elemento(a, d, interno_ant, interno_prox, inicio, fim, parte=0):
     """Nota ou acorde com a duração `d`.
 
     `interno_ant`/`interno_prox`: o pedaço continua o anterior / tem outro depois dele (corte na
     barra). `inicio`/`fim`: é o primeiro/último pedaço do acorde, onde valem `lig_chega`/`lig`.
+    `parte`: 0 no primeiro pedaço, 1 no seguinte...; vai no `id` da nota.
     """
     objs = []
     for h, lig, chega in zip(a.alturas, a.lig, a.lig_chega):
@@ -718,6 +721,7 @@ def _criar_elemento(a, d, interno_ant, interno_prox, inicio, fim):
         prox = interno_prox or (fim and lig)
         n = note.Note()
         n.pitch = _pitch(h)
+        n.id = f"n{h.n}" + (f".{parte}" if parte else "")
         if ant and prox:
             n.tie = tie.Tie("continue")
         elif prox:
@@ -754,7 +758,8 @@ def _inserir_peca(m, voz, md, p, quialteras):
         else:
             elem = _criar_elemento(a, d, (not p.primeiro) or j > 0,
                                    (not p.ultimo) or j < len(durs) - 1,
-                                   p.primeiro and j == 0, p.ultimo and j == len(durs) - 1)
+                                   p.primeiro and j == 0, p.ultimo and j == len(durs) - 1,
+                                   len(m.refs.get(id(a), [])))
         voz.insert(off, elem)
         m.refs.setdefault(id(a), []).append((elem, md, off))
         off += d.quarterLength
@@ -799,9 +804,23 @@ def _gravar(m, sc, saida: Path):
             except Exception as erro:       # compasso estourado ou fórmula ausente
                 m.avisar(f"feixes não calculados no compasso {md.number}: "
                          f"{type(erro).__name__}: {erro}")
-        parte.makeAccidentals(inPlace=True)
-    sc.write("musicxml", fp=str(saida), makeNotation=False)
+    antes = defaults.divisionsPerQuarter
+    defaults.divisionsPerQuarter = _divisoes(m, antes)
+    try:
+        sc.write("musicxml", fp=str(saida), makeNotation=False)
+    finally:
+        defaults.divisionsPerQuarter = antes
     _pos_processar(m, saida)
+
+
+def _divisoes(m, minimo):
+    """Divisões da semínima em que todo instante da peça é inteiro (uma quiáltera de 13 não cabe
+    nas 10080 do music21, e o arredondamento desloca tudo o que vem depois)."""
+    d = minimo
+    for voz in m.ps.vozes.values():
+        for a in voz.acordes:
+            d = lcm(d, (a.t * QUATRO).denominator, (a.fim * QUATRO).denominator)
+    return d
 
 
 CABECALHO_XML = (
@@ -835,6 +854,7 @@ def _pos_processar(m, saida: Path):
             if compasso.get("number") in m.implicitos:
                 compasso.set("implicit", "yes")
             _numerar_armaduras(compasso)
+    impressao.acidentes(raiz, m.ps)
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",
                      encoding="utf-8")
