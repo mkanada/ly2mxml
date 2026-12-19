@@ -182,3 +182,50 @@ def armaduras(raiz, ps, pautas, quintas):
                 k.append(f)
                 at.insert(posicao, k)
                 posicao += 1
+
+
+def ligaduras(raiz, ps, ids):
+    """Ligaduras de expressão e de frase, com as duas pontas que o LilyPond imprimiu.
+
+    `ids`: ver `montagem._ids`. As que ficam abertas ao mesmo tempo recebem números diferentes,
+    porque o leitor pareia começo e fim pelo número, na parte inteira.
+    """
+    notas = {n.get("id"): (i, n) for i, n in enumerate(raiz.iter("note")) if n.get("id")}
+
+    notas_da_voz = {}
+    for q, lista in ids.items():
+        for voz, _, nota, primeiro, ultimo in lista:
+            if nota:
+                notas_da_voz.setdefault(voz, []).append((q, (primeiro, ultimo)))
+
+    def ponta(s, t, g, ultimo):
+        candidatos = ids.get((t, g), [])
+        # A própria voz, depois a própria pauta; nota antes de pausa.
+        c = min(candidatos, default=None, key=lambda c: (not c[2], c[0] != s.voz, c[1] != s.pauta))
+        if c is None or not c[2]:
+            # Presa a uma pausa: o leitor não a desenha. Vai para a nota vizinha, dentro da ligadura.
+            dentro = [(q, i) for q, i in notas_da_voz.get(s.voz, []) if (s.t, s.g) <= q <= (s.fim, s.fimg)]
+            if not dentro:
+                return None
+            q, i = (max if ultimo else min)(dentro)
+            return notas.get(i[1 if ultimo else 0])
+        return notas.get(c[4 if ultimo else 3])
+
+    pares = []
+    for s in ps.simbolos:
+        if s.nome in ("Slur", "PhrasingSlur") and s.fim is not None:
+            ini, fim = ponta(s, s.t, s.g, False), ponta(s, s.fim, s.fimg, True)
+            if ini and fim and ini[0] != fim[0]:
+                pares.append((s.t, s.fim, ini, fim))
+    usados = []                         # (número, t0, t1, ordem0, ordem1)
+    for t0, t1, ini, fim in sorted(pares, key=lambda p: (p[0], p[1], p[2][0])):
+        o0, o1 = sorted((ini[0], fim[0]))
+        ocupados = {n for n, a0, a1, b0, b1 in usados
+                    if (a0 < t1 and t0 < a1) or (b0 <= o1 and o0 <= b1 and not (b1 == o0 or o1 == b0))}
+        n = next(k for k in range(1, 99) if k not in ocupados)
+        usados.append((n, t0, t1, o0, o1))
+        for (_, nota), tipo in ((fim, "stop"), (ini, "start")):
+            el = _notacoes(nota)
+            # O fim de uma ligadura vem antes do começo da seguinte, na mesma nota.
+            el.insert(0 if tipo == "stop" else len(el), el.makeelement("slur", {"type": tipo,
+                                                                               "number": str(n)}))

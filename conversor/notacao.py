@@ -63,7 +63,6 @@ def aplicar(m, ps, parte, n_pauta, acordes):
         lista.sort(key=lambda a: (a.t, a.g))
 
     _decoracoes(m, acordes)
-    _expressoes(m, ps, parte, n_pauta, por_voz)
     _pedais(m, ps, parte, n_pauta, por_voz)
     _ottavas(m, ps, parte, n_pauta, acordes)
 
@@ -118,21 +117,6 @@ def _pares(marcas, chave=lambda x: x.voz):
         elif abertas.get(k):
             pares.append((abertas[k].pop(), x))
     return pares
-
-
-def _expressoes(m, ps, parte, n_pauta, por_voz):
-    """Ligaduras de expressão (`(` `)`) e de frase (`\\(` `\\)`): ambas viram `Slur`."""
-    marcas = _marcas(ps, n_pauta, {"expressao"})
-    for nome in ("slur", "frase"):
-        for ini, fim in _pares([x for x in marcas if x.dados["nome"] == nome]):
-            a, b = (_acorde_em(por_voz, ini.voz, ini.t, ini.g),
-                    _acorde_em(por_voz, fim.voz, fim.t, fim.g))
-            if a is None or b is None or not m.refs.get(id(a)) or not m.refs.get(id(b)):
-                continue
-            ini_elem, fim_elem = m.refs[id(a)][0][0], m.refs[id(b)][-1][0]
-            if ini_elem is fim_elem:
-                continue
-            parte.insert(0, spanner.Slur(ini_elem, fim_elem))
 
 
 def _pedais(m, ps, parte, n_pauta, por_voz):

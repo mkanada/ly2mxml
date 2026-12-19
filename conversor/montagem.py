@@ -762,6 +762,7 @@ def _inserir_peca(m, voz, md, p, quialteras):
             # Pausa (ou pausa de compasso, um pedaço por compasso).
             elem = note.Rest()
             elem.duration = d
+            elem.id = f"r{len(m.refs)}.{j}"
             if a.compasso_inteiro:
                 elem.fullMeasure = True
         else:
@@ -827,6 +828,18 @@ def _divisoes(m, minimo):
     return d
 
 
+def _ids(m):
+    """`{(t, g): [(voz, pauta, é nota, id do primeiro pedaço, id do último)]}` do que foi escrito."""
+    ids = {}
+    for voz in m.ps.vozes.values():
+        for a in voz.acordes:
+            elementos = [r[0] for r in m.refs.get(id(a), [])]
+            if elementos:
+                nomes = [(e.notes[0] if hasattr(e, "notes") else e).id for e in (elementos[0], elementos[-1])]
+                ids.setdefault((a.t, a.g), []).append((a.voz, a.pauta, bool(a.alturas), *nomes))
+    return ids
+
+
 CABECALHO_XML = (
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<!DOCTYPE score-partwise  PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
@@ -864,6 +877,7 @@ def _pos_processar(m, saida: Path):
     impressao.armaduras(raiz, m.ps, m.n_pautas, m.quintas)
     impressao.dedilhado(raiz, m.ps, m.dedos_de)
     direcoes.aplicar(raiz, m.ps, m.medidas, m.pauta_xml)
+    impressao.ligaduras(raiz, m.ps, _ids(m))
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",
                      encoding="utf-8")
