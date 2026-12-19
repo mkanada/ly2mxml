@@ -60,7 +60,6 @@ class Montagem:
     ps: object
     avisos: list = field(default_factory=list)
     implicitos: list = field(default_factory=list)   # rótulos dos compassos que não contam
-    primeira_pauta: int = 0
     refs: dict = field(default_factory=dict)         # id(acorde) -> [(elemento, compasso, offset)]
     n_pautas: int = 1
     medidas: list = field(default_factory=list)
@@ -381,7 +380,6 @@ def _construir(m: Montagem):
         m.avisar(f"{perdidos} acordes em pautas ignoradas descartados")
 
     camadas = _camadas([a for lista in por_pauta.values() for a in lista])
-    m.primeira_pauta = ativas[0]
     m.n_pautas = len(ativas)
     m.medidas = medidas
     m.pauta_xml = {n: i for i, n in enumerate(ativas, 1)}
@@ -485,8 +483,7 @@ def _montar_pauta(m, ps, parte, n_pauta, base_voz, acordes, numeros, camadas, me
             _preencher_voz(m, v, md, [], qi)
             obj.insert(0, v)
         parte.insert(md.t0 * QUATRO, obj)
-    notacao.aplicar(m, ps, parte, n_pauta, acordes, {id(md): obj for md, obj in zip(medidas, por_medida)},
-                    medidas, compasso_de, n_pauta == m.primeira_pauta)
+    notacao.aplicar(m, ps, parte, n_pauta, acordes)
 
 
 def _estilo_da_formula(ps, n_pauta, t):

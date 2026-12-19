@@ -7,7 +7,7 @@ um por pedaço do acorde (um acorde que atravessa a barra tem mais de um).
 """
 from fractions import Fraction
 
-from music21 import (articulations, duration, expressions, metadata, spanner, tempo)
+from music21 import articulations, expressions, metadata, spanner
 
 QUATRO = Fraction(4)
 
@@ -53,8 +53,8 @@ DINAMICAS = {"pppppp", "ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff",
 OTTAVAS = {1: "8va", -1: "8vb", 2: "15ma", -2: "15mb"}
 
 
-def aplicar(m, ps, parte, n_pauta, acordes, obj_de, medidas, compasso_de, primeira):
-    """Aplica a notação desta pauta. `obj_de`: `id(compasso)` → `Measure` desta pauta."""
+def aplicar(m, ps, parte, n_pauta, acordes):
+    """Aplica a notação desta pauta."""
     por_voz = {}
     for a in acordes:
         if a.alturas:
@@ -62,26 +62,24 @@ def aplicar(m, ps, parte, n_pauta, acordes, obj_de, medidas, compasso_de, primei
     for lista in por_voz.values():
         lista.sort(key=lambda a: (a.t, a.g))
 
-    _decoracoes(m, acordes, obj_de)
+    _decoracoes(m, acordes)
     _expressoes(m, ps, parte, n_pauta, por_voz)
     _pedais(m, ps, parte, n_pauta, por_voz)
     _ottavas(m, ps, parte, n_pauta, acordes)
-    if primeira:
-        _andamentos(m, ps, obj_de, medidas, compasso_de)
 
 
 # ---------------------------------------------------------------------------
-# Em cada acorde: articulações, ornamentos, dedilhado e textos
+# Em cada acorde: articulações, ornamentos e dedilhado
 # ---------------------------------------------------------------------------
 
-def _decoracoes(m, acordes, obj_de):
+def _decoracoes(m, acordes):
     for a in acordes:
-        if not (a.art or a.dedo or a.textos):
+        if not (a.art or a.dedo):
             continue
         refs = m.refs.get(id(a))
         if not refs:
             continue
-        elem, md, off = refs[0]
+        elem = refs[0][0]
         for nome in a.art:
             if nome in ARTICULACOES:
                 elem.articulations.append(ARTICULACOES[nome]())
@@ -97,8 +95,6 @@ def _decoracoes(m, acordes, obj_de):
                 m.avisar_uma_vez(f"articulação {nome} ignorada")
         if a.dedo is not None:
             elem.articulations.append(articulations.Fingering(a.dedo))
-        for texto in a.textos:
-            obj_de[id(md)].insert(off, expressions.TextExpression(texto))
 
 
 # ---------------------------------------------------------------------------
@@ -179,30 +175,8 @@ def _ottavas(m, ps, parte, n_pauta, acordes):
 
 
 # ---------------------------------------------------------------------------
-# Andamento e metadados
+# Metadados
 # ---------------------------------------------------------------------------
-
-def _andamentos(m, ps, obj_de, medidas, compasso_de):
-    for x in ps.andamentos:
-        md = compasso_de(x["t"])
-        off = (x["t"] - md.t0) * QUATRO
-        bpm, unidade = x["bpm"], x["unidade"]
-        texto = x["texto"] or None
-        if isinstance(bpm, list):
-            bpm = bpm[0]
-        if bpm is None or bpm == "null":
-            marca = tempo.TempoText(texto) if texto else None
-        else:
-            referente = None
-            if unidade is not None:
-                from .montagem import TIPOS
-                tipo = TIPOS.get(unidade["fig"])
-                if tipo:
-                    referente = duration.Duration(type=tipo, dots=unidade["pontos"])
-            marca = tempo.MetronomeMark(text=texto, number=bpm, referent=referente)
-        if marca is not None:
-            obj_de[id(md)].insert(off, marca)
-
 
 def preencher_metadados(ps, md: metadata.Metadata):
     """Título, compositor e afins a partir do `\\header` (com os campos do Mutopia como

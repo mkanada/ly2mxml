@@ -1,4 +1,4 @@
-"""Dinâmicas e grampos, postos no MusicXML pronto.
+"""Dinâmicas, textos, andamentos e saltos, postos no MusicXML pronto.
 
 Cada símbolo impresso pelo LilyPond (linha `simbolo` da captura) vira uma `<direction>` no instante
 exato dele, mesmo quando não há nota ali (um `s4\\f` ou um contexto `\\new Dynamics`).
@@ -9,8 +9,12 @@ from fractions import Fraction
 
 from .notacao import DINAMICAS
 
+# Glifo escrito como texto (`\\markup { \\musicglyph "scripts.segno" }`): vira <direction>.
+MARCAS = {"scripts.segno": "segno", "scripts.coda": "coda"}
 GLIFO = re.compile(r"\b(?:scripts|accidentals|noteheads|rests|flags|clefs|dots|pedal|timesig)\.[\w.]+")
-TEXTOS = {"DynamicText", "DynamicTextSpanner"}
+TEXTOS = {"DynamicText", "DynamicTextSpanner", "TextScript", "MetronomeMark", "TextMark", "RehearsalMark",
+          "SectionLabel", "JumpScript", "SostenutoPedal", "UnaCordaPedal", "MultiMeasureRestText"}
+UNIDADES = {0: "whole", 1: "half", 2: "quarter", 3: "eighth", 4: "16th", 5: "32nd"}
 
 
 def _el(pai, tag, texto=None, **atributos):
@@ -80,6 +84,12 @@ class Lugar:
         _el(el, "duration", str(abs(passo)))
         return el
 
+    def ultima(self, t, pauta):
+        """O instante da última nota ou pausa da pauta no compasso que termina em `t`."""
+        i = self.indice(t, True)
+        return max((q for q, nota in self.notas(i) if nota.findtext("staff", "1") == str(pauta)),
+                   default=self.inicios[i])
+
 
 def _direcao(lugar, lado):
     return lugar.parte.makeelement("direction", {"placement": lado})
@@ -97,20 +107,44 @@ def aplicar(raiz, ps, medidas, pauta_xml):
         pauta = pauta_xml.get(s.pauta, 1)
         if s.nome == "Hairpin":
             _grampo(lugar, s, pauta, abertos, ps.fim)
+        elif s.nome in ("SegnoMark", "CodaMark"):
+            d = _direcao(lugar, "above")
+            _el(_el(d, "direction-type"), "segno" if s.nome == "SegnoMark" else "coda")
+            lugar.inserir(s.t, pauta, d)
         elif s.nome in TEXTOS:
             _texto(lugar, s, pauta)
 
 
 def _texto(lugar, s, pauta):
-    texto = " ".join(GLIFO.sub(" ", s.texto).split())
-    lado = {1: "above", -1: "below"}.get(s.lado, "below")
+    texto = s.texto
+    for glifo in GLIFO.findall(texto):
+        if glifo in MARCAS:
+            d = _direcao(lugar, "above")
+            _el(_el(d, "direction-type"), MARCAS[glifo])
+            no_fim = s.t >= lugar.medidas[-1].t1
+            lugar.inserir(lugar.ultima(s.t, pauta) if no_fim else s.t, pauta, d)
+    texto = " ".join(GLIFO.sub(" ", texto).split())
+    dinamica = s.nome in ("DynamicText", "DynamicTextSpanner")
+    embaixo = dinamica or s.nome in ("TextScript", "MultiMeasureRestText")
+    lado = {1: "above", -1: "below"}.get(s.lado, "below" if embaixo else "above")
     d = _direcao(lugar, lado)
     if s.nome == "DynamicText" and texto in DINAMICAS:
         _el(_el(_el(d, "direction-type"), "dynamics"), texto)
     elif texto:
-        _el(_el(d, "direction-type"), "words", texto, font_style="italic")
+        _el(_el(d, "direction-type"), "words", texto,
+            **({"font_style": "italic"} if dinamica else {}),
+            **({"font_weight": "bold"} if s.nome == "MetronomeMark" else {}))
+    if s.nome == "MetronomeMark" and s.bpm is not None and s.unidade:
+        m = _el(_el(d, "direction-type"), "metronome")
+        _el(m, "beat-unit", UNIDADES.get(s.unidade["fig"], "quarter"))
+        for _ in range(s.unidade["pontos"]):
+            _el(m, "beat-unit-dot")
+        _el(m, "per-minute", str(s.bpm[0] if isinstance(s.bpm, list) else s.bpm))
     if len(d):
-        lugar.inserir(s.t, pauta, d)
+        # "D.C. al Fine" fica na última nota do compasso que termina ali: no instante da barra, o
+        # leitor o desenharia depois dela.
+        no_fim = s.nome == "JumpScript" or s.t >= lugar.medidas[-1].t1
+        lugar.inserir(lugar.ultima(s.t, pauta) if no_fim else s.t, pauta, d)
 
 
 def _grampo(lugar, s, pauta, abertos, fim_da_peca):
