@@ -104,7 +104,7 @@ def _compassos(m: Montagem):
     # repetição ou uma casa que começa ou termina no meio do compasso (`5.Inquietude`): o
     # MusicXML só tem repetição na barra, então o compasso é partido ali.
     barras = sorted({b.t for b in ps.barras if b.glifo not in ("", "|:", ":|:")})
-    cortes_rep = set()
+    cortes_rep = {b.t for b in ps.barras if ":" in b.glifo}      # `\bar ":|:"` escrito à mão
     for r in ps.repeticoes:
         if r.tipo in ("rep-inicio", "rep-fim", "volta") or (
                 r.tipo == "repeticao" and any(c[0] in ("start-repeat", "end-repeat", "volta")
@@ -284,6 +284,10 @@ def _atribuir_vozes(m: Montagem, pautas, por_pauta, camadas):
         for a in por_pauta[pauta]:
             if a.g != 0 and (a.voz, 0) not in por_voz:
                 so_gracas.add((a.voz, 0))
+        # Quem escreve para cima vem primeiro: o leitor põe as pausas da 1ª voz em cima.
+        def lado(v):
+            return -sum(m.ps.cabecas[h.n].haste for a in por_voz[v] for h in a.alturas[:1]
+                        if h.n in m.ps.cabecas)
         ordem = sorted(por_voz, key=lambda v: (-len(por_voz[v]), v))
         slots = []         # cada slot: intervalos disjuntos (união) ocupados
         mapa = {}
@@ -299,6 +303,10 @@ def _atribuir_vozes(m: Montagem, pautas, por_pauta, camadas):
                 destino = len(slots) - 1
             slots[destino] = _unir(slots[destino] + intervalos)
             mapa[v] = destino
+        if len(slots) > 1:
+            peso = [sum(lado(v) for v in mapa if mapa[v] == s) for s in range(len(slots))]
+            novo = {s: k for k, s in enumerate(sorted(range(len(slots)), key=lambda s: (peso[s], s)))}
+            mapa = {v: novo[s] for v, s in mapa.items()}
         for v in so_gracas:
             mapa[v] = 0
         if len(slots) > VOZES_POR_PAUTA:
@@ -543,6 +551,12 @@ def _repeticoes(m, ps, parte, por_medida, medidas, compasso_de):
                     if abertas[k][1] == list(r.dados["numeros"]):
                         casas.append((abertas.pop(k)[0], r.t, list(r.dados["numeros"])))
                         break
+    for b in ps.barras:
+        # Repetição desenhada à mão (`\bar ":|:"`), sem \repeat.
+        if b.glifo.startswith(":"):
+            fins.append(b.t)
+        if b.glifo.endswith(":") and b.t < ps.fim:
+            inicios.setdefault(b.t, 2)
     for ini, numeros, _ in abertas:
         casas.append((ini, ps.fim, numeros))
         m.avisar(f"casa {numeros} sem fim: vai até o fim da peça")
