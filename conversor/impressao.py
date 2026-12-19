@@ -142,6 +142,66 @@ def tremolos(raiz, ps):
                 el.append(t)
 
 
+def quialteras(raiz, ps, grupos):
+    """Um `<tuplet>` por quiáltera e por compasso; o número só aparece onde o LilyPond o imprimiu.
+
+    `grupos`: ver `montagem._grupos`. Toda nota de quiáltera fica dentro de um grupo, mesmo com o
+    número escondido: sem o `<tuplet>`, o leitor conta o valor cheio dela.
+    """
+    visiveis = {(s.voz, s.t): s.numero for s in ps.simbolos if s.nome == "TupletNumber"}
+    prontos = []
+
+    def marcar(grupo, chave):
+        prontos.append((grupo, chave))
+
+    def escrever(grupo, numero):
+        mostra = numero is not None
+        for nota, tipo in ((grupo[0], "start"), (grupo[-1], "stop")):
+            atributos = {"number": "1", "type": tipo}
+            if tipo == "start" and not mostra:
+                atributos.update({"bracket": "no", "show-number": "none"})
+            el = _notacoes(nota)
+            tuplet = el.makeelement("tuplet", atributos)
+            el.insert(0 if tipo == "start" else len(el), tuplet)
+            if tipo == "start" and mostra and nota.findtext("time-modification/actual-notes") != str(numero):
+                # Quiáltera dentro de quiáltera: a razão da nota é a das duas juntas.
+                atual = tuplet.makeelement("tuplet-actual", {})
+                n = atual.makeelement("tuplet-number", {})
+                n.text = str(numero)
+                atual.append(n)
+                tuplet.append(atual)
+
+    for compasso in raiz.iter("measure"):
+        por_voz = {}
+        for nota in compasso.iter("note"):
+            for el in nota.findall("notations"):
+                _tirar(el, "tuplet")
+                if len(el) == 0:
+                    nota.remove(el)
+            if nota.find("chord") is None and nota.find("grace") is None:
+                por_voz.setdefault(nota.findtext("voice"), []).append(nota)
+        for notas in por_voz.values():
+            grupo, atual = [], None
+            for nota in notas + [None]:
+                chave = None
+                tm = nota.find("time-modification") if nota is not None else None
+                if tm is not None and nota.find("notations/ornaments/tremolo[@type!='single']") is None:
+                    chave = grupos.get(nota.get("id")) or (tm.findtext("actual-notes"), tm.findtext("normal-notes"))
+                if chave != atual and grupo:
+                    marcar(grupo, atual)
+                    grupo = []
+                atual = chave
+                if chave is not None:
+                    grupo.append(nota)
+    # Uma quiáltera que passa de uma pauta para a outra vira dois grupos: o número sai só no maior.
+    maior = {}
+    for k, (grupo, chave) in enumerate(prontos):
+        if len(chave) == 5 and chave[:2] in visiveis and len(grupo) > len(prontos[maior[chave]][0] if chave in maior else ()):
+            maior[chave] = k
+    for k, (grupo, chave) in enumerate(prontos):
+        escrever(grupo, visiveis[chave[:2]] if maior.get(chave) == k else None)
+
+
 def dedilhado(raiz, ps, soltos):
     """Cada dedo na nota dele. `soltos`: dedos escritos no acorde inteiro (`<c e>-4-2`), pelo número
     da primeira nota; vão para a primeira nota do acorde."""

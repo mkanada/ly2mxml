@@ -66,6 +66,7 @@ class Montagem:
     pauta_xml: dict = field(default_factory=dict)    # pauta da captura -> número do <staff>
     dedos_de: dict = field(default_factory=dict)     # nº da 1ª nota do acorde -> dedilhado solto
     quintas: dict = field(default_factory=dict)      # pauta (1, 2...) -> {índice do compasso: fifths}
+    escondidas: dict = field(default_factory=dict)   # id da pausa escondida -> quiáltera dela
     _avisados: set = field(default_factory=set)
 
     def avisar(self, texto):
@@ -655,11 +656,11 @@ def _preencher_voz(m, voz, md, pedacos, quialteras):
                      f"descartada")
             continue
         if p.ini > cursor:
-            _inserir_pausa_escondida(voz, md, cursor, p.ini)
+            _esconder_buraco(m, voz, md, cursor, p.ini, p.acorde.voz, quialteras)
         _inserir_peca(m, voz, md, p, quialteras)
         cursor = p.fim
     if cursor < md.t1 and pedacos:
-        _inserir_pausa_escondida(voz, md, cursor, md.t1)
+        _esconder_buraco(m, voz, md, cursor, md.t1, pedacos[-1].acorde.voz, quialteras)
     elif not pedacos:
         r = note.Rest()
         r.duration = duration.Duration((md.t1 - md.t0) * QUATRO)
@@ -668,10 +669,30 @@ def _preencher_voz(m, voz, md, pedacos, quialteras):
         voz.insert(0, r)
 
 
-def _inserir_pausa_escondida(voz, md, ini, fim):
+def _esconder_buraco(m, voz, md, ini, fim, n_voz, quialteras):
+    """Pausas escondidas de `ini` a `fim`, partidas onde começa ou termina uma quiáltera da voz (um
+    `s16` dentro dela faz parte do grupo)."""
+    quialteras = [(n_voz, *q) for q in quialteras.get(n_voz, ())]
+    cortes = sorted({ini, fim} | {t for q in quialteras for t in q[1:3] if ini < t < fim})
+    for a, b in zip(cortes, cortes[1:]):
+        dentro = [q for q in quialteras if q[1] <= a and b <= q[2]]
+        _inserir_pausa_escondida(m, voz, md, a, b, max(dentro, key=lambda q: q[1], default=None))
+
+
+def _inserir_pausa_escondida(m, voz, md, ini, fim, quialtera=None):
     off = (ini - md.t0) * QUATRO
-    for d in _duracoes((fim - ini) * QUATRO):
+    num, den = quialtera[3:] if quialtera else (1, 1)
+    durs = _duracoes((fim - ini) * QUATRO * Fraction(num, den))
+    if any(d.tuplets for d in durs):            # não cabe na quiáltera com figuras simples
+        quialtera, durs = None, _duracoes((fim - ini) * QUATRO)
+    for d in durs:
         r = note.Rest()
+        if quialtera:
+            d.appendTuplet(duration.Tuplet(numberNotesActual=num, numberNotesNormal=den,
+                                           durationActual=duration.Duration(type=d.type),
+                                           durationNormal=duration.Duration(type=d.type)))
+            r.id = f"e{len(m.escondidas)}"
+            m.escondidas[r.id] = quialtera
         r.duration = d
         r.style.hideObjectOnPrint = True
         voz.insert(off, r)
@@ -706,11 +727,11 @@ def _durs_da_peca(p, ql, quialtera):
     """Durações do pedaço: a figura exata quando o pedaço é o acorde inteiro.
 
     `quialtera` é o `(início, fim, num, den)` da quiáltera que contém o acorde, ou None. Sem ela,
-    uma escala (`c4*2/3`) não vira quiáltera: o music21 escolhe a figura.
+    uma escala (`c4*2/3`) também vira quiáltera, mas com o número escondido (ver
+    `impressao.quialteras`): só assim a figura impressa e a duração ficam as duas certas.
     """
     a = p.acorde
-    if p.primeiro and p.ultimo and not a.compasso_inteiro and (a.figura.escala == 1
-                                                               or quialtera is not None):
+    if p.primeiro and p.ultimo and not a.compasso_inteiro:
         d = _duracao_figura(a.figura, quialtera[2:] if quialtera else None)
         if d is not None and d.quarterLength == ql:
             return [d]
@@ -805,10 +826,6 @@ def _intervalos_quialtera(ps):
 # ---------------------------------------------------------------------------
 
 def _gravar(m, sc, saida: Path):
-    for parte in sc.parts:
-        for md in parte.getElementsByClass(stream.Measure):
-            for v in md.voices:
-                stream.makeNotation.makeTupletBrackets(v, inPlace=True)
     antes = defaults.divisionsPerQuarter
     defaults.divisionsPerQuarter = _divisoes(m, antes)
     try:
@@ -826,6 +843,18 @@ def _divisoes(m, minimo):
         for a in voz.acordes:
             d = lcm(d, (a.t * QUATRO).denominator, (a.fim * QUATRO).denominator)
     return d
+
+
+def _grupos(m):
+    """`{id do XML: (voz, início, fim, num, den)}`: a quiáltera mais interna de cada nota e pausa."""
+    intervalos, grupos = _intervalos_quialtera(m.ps), dict(m.escondidas)
+    for voz in m.ps.vozes.values():
+        for a in voz.acordes:
+            q = _quialtera_de(intervalos, a) if a.g == 0 else None
+            if q is not None:
+                for elem, _, _ in m.refs.get(id(a), []):
+                    grupos[(elem.notes[0] if hasattr(elem, "notes") else elem).id] = (a.voz, *q)
+    return grupos
 
 
 def _ids(m):
@@ -874,6 +903,7 @@ def _pos_processar(m, saida: Path):
     impressao.hastes(raiz, m.ps)
     impressao.feixes(raiz, m.ps)
     impressao.tremolos(raiz, m.ps)
+    impressao.quialteras(raiz, m.ps, _grupos(m))
     impressao.armaduras(raiz, m.ps, m.n_pautas, m.quintas)
     impressao.dedilhado(raiz, m.ps, m.dedos_de)
     direcoes.aplicar(raiz, m.ps, m.medidas, m.pauta_xml)
