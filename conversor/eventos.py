@@ -376,6 +376,14 @@ def _montar_acordes(ps, linhas):
             ps.vozes[e["voz"]].acordes.append(Acorde(
                 e["voz"], e["pauta"], _fr(e["t"]), _fr(e["g"]), e["c"], _fr(e["pos"]), figura,
                 compasso_inteiro=(e["tipo"] == "pausa-compasso")))
+    # Duas pausas iguais na mesma voz (`<< { r8 } { r8 } >>`): o LilyPond desenha uma só.
+    for voz in ps.vozes.values():
+        vistas = set()
+        for a in list(voz.acordes):
+            chave = (a.t, a.g, a.figura.dur, a.pauta)
+            if chave in vistas:
+                voz.acordes.remove(a)
+            vistas.add(chave)
     for (voz, t, g), es in grupos.items():
         por_figura = defaultdict(list)
         for e in es:

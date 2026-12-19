@@ -5,6 +5,7 @@ colcheia, trêmulo, armadura por pauta, número de ligadura) é posto aqui, dire
 Cada `<note>` sai da montagem com `id="nN"`, em que N é o número da nota na captura; a
 continuação de uma nota partida na barra sai com `id="nN.K"`.
 """
+import copy
 import re
 
 # Ordem dos filhos de `<note>` no MusicXML 4.0.
@@ -200,6 +201,38 @@ def quialteras(raiz, ps, grupos):
             maior[chave] = k
     for k, (grupo, chave) in enumerate(prontos):
         escrever(grupo, visiveis[chave[:2]] if maior.get(chave) == k else None)
+
+
+def pausas(raiz, ps, ids):
+    """Esconde as pausas que o LilyPond não desenhou. `ids`: ver `montagem._ids`."""
+    escondidas = {c[3] for s in ps.simbolos if s.nome == "Rest" for c in ids.get((s.t, s.g), [])
+                  if c[0] == s.voz and not c[2]}
+    for nota in raiz.iter("note"):
+        if nota.get("id") in escondidas:
+            nota.set("print-object", "no")
+
+
+def formulas(raiz, ps, medidas):
+    """A fórmula de compasso aparece onde foi impressa; a escondida fica, com `print-object="no"`."""
+    impressas = {s.t for s in ps.simbolos if s.nome == "TimeSignature"}
+    for parte in raiz.iter("part"):
+        ultima = None
+        for compasso, md in zip(parte.findall("measure"), medidas):
+            aqui = compasso.findall("attributes/time")
+            if aqui:
+                ultima = aqui[0]
+            elif ultima is not None and md.t0 in impressas:
+                at = compasso.find("attributes")        # repetida de propósito na partitura
+                if at is None:
+                    at = compasso.makeelement("attributes", {})
+                    compasso.insert(0, at)
+                nova = copy.deepcopy(ultima)
+                at.insert(sum(e.tag in ("divisions", "key") for e in at), nova)
+                aqui = [nova]
+            for el in aqui:
+                el.attrib.pop("print-object", None)
+                if md.t0 not in impressas:
+                    el.set("print-object", "no")
 
 
 def dedilhado(raiz, ps, soltos):

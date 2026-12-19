@@ -784,8 +784,8 @@ def _inserir_peca(m, voz, md, p, quialteras):
             elem = note.Rest()
             elem.duration = d
             elem.id = f"r{len(m.refs)}.{j}"
-            if a.compasso_inteiro:
-                elem.fullMeasure = True
+            # `r2.` num 3/4 enche o compasso, mas foi impressa como mínima pontuada.
+            elem.fullMeasure = a.compasso_inteiro
         else:
             elem = _criar_elemento(a, d, (not p.primeiro) or j > 0,
                                    (not p.ultimo) or j < len(durs) - 1,
@@ -904,6 +904,8 @@ def _pos_processar(m, saida: Path):
     impressao.feixes(raiz, m.ps)
     impressao.tremolos(raiz, m.ps)
     impressao.quialteras(raiz, m.ps, _grupos(m))
+    impressao.pausas(raiz, m.ps, _ids(m))
+    impressao.formulas(raiz, m.ps, m.medidas)
     impressao.armaduras(raiz, m.ps, m.n_pautas, m.quintas)
     impressao.dedilhado(raiz, m.ps, m.dedos_de)
     direcoes.aplicar(raiz, m.ps, m.medidas, m.pauta_xml)
