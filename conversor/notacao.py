@@ -183,7 +183,7 @@ def _pedais(m, ps, parte, n_pauta, por_voz):
             marca = expressions.PedalMark(ini_elem, fim_elem)
             marca.pedalType = expressions.PedalType.Sustain if tipo == "sustain" else (
                 expressions.PedalType.Sostenuto if tipo == "sostenuto"
-                else expressions.PedalType.SoftPedal)
+                else expressions.PedalType.Soft)
             marca.pedalForm = expressions.PedalForm.Line
             parte.insert(0, marca)
 

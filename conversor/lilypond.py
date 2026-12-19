@@ -58,11 +58,8 @@ def linhas_de_erro(log: str) -> str:
     return "\n".join(erros) if erros else log.strip()[-2000:]
 
 
-def _atualizar(arq: Path, tmp: Path, base: str):
-    """Escreve em `tmp` a cópia de `arq` na sintaxe 2.26 (`convert-ly` e `compat`).
-
-    Devolve `(caminho da cópia, regras de compat aplicadas)`.
-    """
+def _texto_atualizado(arq: Path, tmp: Path, base: str):
+    """O texto de `arq` na sintaxe 2.26 (`convert-ly` e `compat`) e as regras aplicadas."""
     texto, antes = compat.antes_do_convert(arq.read_text(encoding="utf-8", errors="replace"))
     original = tmp / f"{base}-original.ly"
     original.write_text(texto, encoding="utf-8")
@@ -71,9 +68,46 @@ def _atualizar(arq: Path, tmp: Path, base: str):
     if r.returncode != 0:
         raise ErroConvertLy(f"convert-ly falhou para {arq.name}:\n{r.stderr.strip()}")
     texto, depois = compat.depois_do_convert(r.stdout)
+    return texto, antes + depois
+
+
+def _incluidos(arq: Path):
+    """Os arquivos que `arq` inclui (direta ou indiretamente) e que estão na pasta dele:
+    `{caminho relativo à pasta: arquivo}`. Os do próprio LilyPond ficam de fora."""
+    pasta = arq.parent.resolve()
+    achados, fila = {}, [arq]
+    while fila:
+        texto = fila.pop().read_text(encoding="utf-8", errors="replace")
+        for nome in re.findall(r'^[^%\n]*\\include\s*"([^"]+)"', texto, re.M):
+            alvo = (pasta / nome).resolve()
+            if nome not in achados and alvo.is_file() and alvo.is_relative_to(pasta) \
+                    and alvo != arq.resolve():
+                achados[nome] = alvo
+                fila.append(alvo)
+    return achados
+
+
+def _atualizar(arq: Path, tmp: Path, base: str):
+    """Escreve em `tmp` a cópia de `arq` na sintaxe 2.26, e em `tmp/incluidos` a dos arquivos que
+    ele inclui (chame o LilyPond com `-I tmp/incluidos` antes da pasta original).
+
+    Devolve `(caminho da cópia, regras de compat aplicadas)`.
+    """
+    texto, aplicadas = _texto_atualizado(arq, tmp, base)
     convertido = tmp / f"{base}-2.26.ly"
     convertido.write_text(texto, encoding="utf-8")
-    return convertido, antes + depois
+    incluidos = tmp / "incluidos"
+    incluidos.mkdir(exist_ok=True)
+    for k, (nome, alvo) in enumerate(_incluidos(arq).items()):
+        # Só os que têm `\\version`: sem ela o convert-ly não sabe de onde partir.
+        if versao_do_arquivo(alvo) is None:
+            continue
+        texto, regras = _texto_atualizado(alvo, tmp, f"{base}-incluido{k}")
+        copia = incluidos / nome
+        copia.parent.mkdir(parents=True, exist_ok=True)
+        copia.write_text(texto, encoding="utf-8")
+        aplicadas += [r for r in regras if r not in aplicadas]
+    return convertido, aplicadas
 
 
 def capturar(arq: Path, tmp: Path, sem_midi: bool = False, timeout: int | None = None,
@@ -103,7 +137,8 @@ def capturar(arq: Path, tmp: Path, sem_midi: bool = False, timeout: int | None =
     env = {**os.environ, "LY2MXML_EVENTOS": str(eventos),
            "LY2MXML_SEM_MIDI": "1" if sem_midi else ""}
     r = subprocess.run(
-        [str(lilypond), "-dno-print-pages", "-I", str(arq.parent), "-o", str(tmp / base),
+        [str(lilypond), "-dno-print-pages", "-I", str(tmp / "incluidos"),
+         "-I", str(arq.parent), "-o", str(tmp / base),
          str(envelope)],
         capture_output=True, text=True, errors="replace", env=env, timeout=timeout)
     captura = Captura(eventos, [tmp / n for n in midis_do_log(r.stderr)], r.stderr, versao,
@@ -136,7 +171,8 @@ def renderizar_svg(arq: Path, destino: Path, base: str | None = None) -> list[Pa
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         convertido, _ = _atualizar(arq, tmp, base)
-        r = subprocess.run([str(BIN / "lilypond"), "-dbackend=svg", "-I", str(arq.parent),
+        r = subprocess.run([str(BIN / "lilypond"), "-dbackend=svg", "-I", str(tmp / "incluidos"),
+                            "-I", str(arq.parent),
                             "-o", str(tmp / "lily"), str(convertido)],
                            capture_output=True, text=True, errors="replace")
         numeradas = sorted((int(m.group(1)), p) for p in tmp.glob("lily-*.svg")

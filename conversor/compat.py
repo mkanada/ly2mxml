@@ -24,6 +24,15 @@ DEPOIS = [
     ("override-auto-beam-setting",
      re.compile(r"#\(override-auto-beam-setting[^\n]*\)"),
      lambda m: ""),
+    # `#(revert-auto-beam-setting ...)`: o par dele, também removido.
+    ("revert-auto-beam-setting",
+     re.compile(r"#\(revert-auto-beam-setting[^\n]*\)"),
+     lambda m: ""),
+    # `#(if (equal? paper-width ...) (define system-count 12))`: o Guile 3 não aceita `define`
+    # dentro de `if`; só mudava a paginação.
+    ("define dentro de if no papel",
+     re.compile(r"#\(if \(equal\? paper-width[^\n]*?\(define [^()\n]*\)\)"),
+     lambda m: ""),
     # `\applyMusic #unfold-repeats \x` (2.8) virou `\unfoldRepeats \x`.
     ("applyMusic unfold-repeats",
      re.compile(r"\\applyMusic\s+#unfold-repeats"),
