@@ -52,3 +52,42 @@ def acidentes(raiz, ps):
         el = _novo(nota, "accidental", ACIDENTES[quartos])
         if cabeca.cautela:
             el.set("parentheses", "yes")
+
+
+def hastes(raiz, ps):
+    for nota in raiz.iter("note"):
+        _tirar(nota, "stem")
+        cabeca, _ = _cabeca_de(nota, ps)
+        if cabeca is not None and cabeca.haste:
+            _novo(nota, "stem", "up" if cabeca.haste > 0 else "down")
+
+
+def feixes(raiz, ps):
+    """Barras de colcheia como o LilyPond as agrupou, dentro de cada voz do MusicXML."""
+    grupos = {}
+    for parte in raiz.iter("part"):
+        for nota in parte.iter("note"):
+            _tirar(nota, "beam")
+            cabeca, primeira = _cabeca_de(nota, ps)
+            if cabeca is None or not primeira or not cabeca.feixe or cabeca.vao \
+                    or nota.find("chord") is not None:
+                continue
+            grupos.setdefault((cabeca.feixe, nota.findtext("voice")), []).append((nota, cabeca.barras))
+    for grupo in grupos.values():
+        if len(grupo) < 2:
+            continue
+        for i, (nota, (esq, dir_)) in enumerate(grupo):
+            antes = grupo[i - 1][1][1] if i > 0 else 0
+            depois = grupo[i + 1][1][0] if i + 1 < len(grupo) else 0
+            for nivel in range(1, max(esq, dir_) + 1):
+                liga_antes = i > 0 and nivel <= min(max(esq, 1), max(antes, 1))
+                liga_depois = i + 1 < len(grupo) and nivel <= min(max(dir_, 1), max(depois, 1))
+                if liga_antes and liga_depois:
+                    valor = "continue"
+                elif liga_depois:
+                    valor = "begin"
+                elif liga_antes:
+                    valor = "end"
+                else:
+                    valor = "forward hook" if nivel <= dir_ else "backward hook"
+                _novo(nota, "beam", valor, number=str(nivel))

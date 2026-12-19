@@ -799,11 +799,6 @@ def _gravar(m, sc, saida: Path):
         for md in parte.getElementsByClass(stream.Measure):
             for v in md.voices:
                 stream.makeNotation.makeTupletBrackets(v, inPlace=True)
-            try:
-                md.makeBeams(inPlace=True, setStemDirections=False)
-            except Exception as erro:       # compasso estourado ou fórmula ausente
-                m.avisar(f"feixes não calculados no compasso {md.number}: "
-                         f"{type(erro).__name__}: {erro}")
     antes = defaults.divisionsPerQuarter
     defaults.divisionsPerQuarter = _divisoes(m, antes)
     try:
@@ -855,6 +850,8 @@ def _pos_processar(m, saida: Path):
                 compasso.set("implicit", "yes")
             _numerar_armaduras(compasso)
     impressao.acidentes(raiz, m.ps)
+    impressao.hastes(raiz, m.ps)
+    impressao.feixes(raiz, m.ps)
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",
                      encoding="utf-8")
