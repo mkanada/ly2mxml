@@ -109,6 +109,6 @@ def test_leitura_das_linhas_de_notacao(tmp_path):
     caminho.write_text("\n".join(json.dumps(l) for l in linhas), encoding="utf-8")
     p = eventos.ler(caminho)[0]
     a = p.vozes[1].acordes[0]
-    assert (a.art, a.dedo, a.textos) == (["staccato"], 3, ["dolce"])
+    assert (a.art, a.dedos, a.textos) == (["staccato"], ["3"], ["dolce"])
     assert p.marcas[0].tipo == "dinamica" and p.marcas[0].dados["texto"] == "mf"
     assert p.andamentos[0]["bpm"] == 90 and p.metadados == {"title": "T"}

@@ -64,6 +64,7 @@ class Montagem:
     n_pautas: int = 1
     medidas: list = field(default_factory=list)
     pauta_xml: dict = field(default_factory=dict)    # pauta da captura -> número do <staff>
+    dedos_de: dict = field(default_factory=dict)     # nº da 1ª nota do acorde -> dedilhado solto
     quintas: dict = field(default_factory=dict)      # pauta (1, 2...) -> {índice do compasso: fifths}
     _avisados: set = field(default_factory=set)
 
@@ -383,6 +384,8 @@ def _construir(m: Montagem):
     m.n_pautas = len(ativas)
     m.medidas = medidas
     m.pauta_xml = {n: i for i, n in enumerate(ativas, 1)}
+    m.dedos_de = {a.alturas[0].n: a.dedos for lista in por_pauta.values() for a in lista
+                  if a.dedos and a.alturas}
     numeros_voz = _atribuir_vozes(m, ativas, por_pauta, camadas)
 
     partes = {}
@@ -859,6 +862,7 @@ def _pos_processar(m, saida: Path):
     impressao.feixes(raiz, m.ps)
     impressao.tremolos(raiz, m.ps)
     impressao.armaduras(raiz, m.ps, m.n_pautas, m.quintas)
+    impressao.dedilhado(raiz, m.ps, m.dedos_de)
     direcoes.aplicar(raiz, m.ps, m.medidas, m.pauta_xml)
     ET.indent(raiz, space="  ")
     saida.write_text(CABECALHO_XML + ET.tostring(raiz, encoding="unicode") + "\n",

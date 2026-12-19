@@ -69,12 +69,12 @@ def aplicar(m, ps, parte, n_pauta, acordes):
 
 
 # ---------------------------------------------------------------------------
-# Em cada acorde: articulações, ornamentos e dedilhado
+# Em cada acorde: articulações e ornamentos
 # ---------------------------------------------------------------------------
 
 def _decoracoes(m, acordes):
     for a in acordes:
-        if not (a.art or a.dedo):
+        if not a.art:
             continue
         refs = m.refs.get(id(a))
         if not refs:
@@ -93,8 +93,6 @@ def _decoracoes(m, acordes):
                 elem.expressions.append(orn)
             else:
                 m.avisar_uma_vez(f"articulação {nome} ignorada")
-        if a.dedo is not None:
-            elem.articulations.append(articulations.Fingering(a.dedo))
 
 
 # ---------------------------------------------------------------------------

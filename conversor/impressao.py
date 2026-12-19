@@ -142,6 +142,21 @@ def tremolos(raiz, ps):
                 el.append(t)
 
 
+def dedilhado(raiz, ps, soltos):
+    """Cada dedo na nota dele. `soltos`: dedos escritos no acorde inteiro (`<c e>-4-2`), pelo número
+    da primeira nota; vão para a primeira nota do acorde."""
+    for nota in raiz.iter("note"):
+        _, primeira = _cabeca_de(nota, ps)
+        if not primeira:
+            continue
+        n = int(nota.get("id")[1:])
+        for dedo in ps.dedos.get(n, []) + soltos.get(n, []):
+            tec = _notacoes(nota, "technical")
+            f = tec.makeelement("fingering", {})
+            f.text = str(dedo)
+            tec.append(f)
+
+
 def armaduras(raiz, ps, pautas, quintas):
     """Armadura de cada pauta em todo compasso em que ela muda.
 

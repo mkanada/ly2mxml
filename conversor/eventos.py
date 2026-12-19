@@ -86,7 +86,7 @@ class Acorde:
     barra: bool = False              # apojatura cortada
     compasso_inteiro: bool = False   # pausa de compasso (R)
     art: list[str] = field(default_factory=list)       # articulações e ornamentos (passo 18)
-    dedo: int | None = None                            # dedilhado
+    dedos: list[str] = field(default_factory=list)     # dedilhado do acorde, fora das notas
     textos: list[str] = field(default_factory=list)    # `^"texto"`
 
     @property
@@ -209,6 +209,7 @@ class Partitura:
     estilos_formula: dict[int, list[tuple]] = field(default_factory=dict)  # pauta -> [(t, estilo)]
     metadados: dict = field(default_factory=dict)
     cabecas: dict[int, Cabeca] = field(default_factory=dict)   # número da nota -> impressão
+    dedos: dict[int, list] = field(default_factory=dict)       # número da nota -> dedilhado
     simbolos: list[Simbolo] = field(default_factory=list)
 
 
@@ -338,6 +339,8 @@ def ler_linhas(linhas) -> list[Partitura]:
 
     for p, ps in partituras.items():
         for e in notas.get(p, []):
+            if e.get("dedos"):
+                ps.dedos[e["n"]] = e["dedos"]
             if e.get("n") in ps.cabecas:
                 ps.cabecas[e["n"]].fig = e["fig"]
         _montar_acordes(ps, notas.get(p, []))
@@ -418,7 +421,7 @@ def _decorar(ps, linhas):
             if e["nome"] not in alvo.art:
                 alvo.art.append(e["nome"])
         elif e["tipo"] == "dedo":
-            alvo.dedo = int(e["digito"])
+            alvo.dedos.append(str(e["digito"]))
         else:
             alvo.textos.append(e["texto"])
 
