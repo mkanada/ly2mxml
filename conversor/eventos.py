@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-FORMATOS = (1, 2, 3)    # 2: linhas de notação (passo 18); 3: linhas `cabeca`
+FORMATOS = (1, 2, 3)    # 2: linhas de notação (passo 18); 3: `cabeca` e `simbolo`
 
 ZERO = Fraction(0)
 # Maior distância entre o fim de uma nota ligada e o acorde de destino na mesma voz (um arpejo
@@ -42,6 +42,24 @@ class Cabeca:
     vao: int             # > 0: trêmulo entre duas notas
     tremolo: int         # traços na haste
     fig: int = 2
+
+
+@dataclass(slots=True)
+class Simbolo:
+    """Um símbolo impresso que não é nota (nome do grob do LilyPond)."""
+    nome: str
+    t: Fraction
+    g: Fraction
+    pauta: int           # 0: fora das pautas (contexto `Dynamics` ou a partitura toda)
+    voz: int
+    fim: Fraction | None
+    fimg: Fraction
+    texto: str
+    lado: int            # 1 acima, -1 abaixo, 0 sem indicação
+    cresce: int          # grampo: 1 crescendo, -1 diminuendo
+    bpm: object
+    unidade: dict | None
+    numero: int = 0      # quiáltera: o número impresso; oitava: 1 (8va), -1 (8vb), 2 (15ma)...
 
 
 @dataclass(slots=True)
@@ -191,6 +209,7 @@ class Partitura:
     estilos_formula: dict[int, list[tuple]] = field(default_factory=dict)  # pauta -> [(t, estilo)]
     metadados: dict = field(default_factory=dict)
     cabecas: dict[int, Cabeca] = field(default_factory=dict)   # número da nota -> impressão
+    simbolos: list[Simbolo] = field(default_factory=list)
 
 
 def _fr(x):
@@ -299,6 +318,11 @@ def ler_linhas(linhas) -> list[Partitura]:
         elif tipo == "cabeca":
             da(p).cabecas[e["n"]] = Cabeca(e["acidente"], e["cautela"], e["haste"], e["feixe"],
                                            tuple(e["barras"]), e["vao"], e["tremolo"])
+        elif tipo == "simbolo":
+            da(p).simbolos.append(Simbolo(
+                e["nome"], _fr(e["t"]), _fr(e["g"]), e["pauta"], e["voz"],
+                None if e["fim"] is None else _fr(e["fim"]), _fr(e["fimg"]), e["texto"],
+                e["lado"], e["cresce"], e["bpm"], e["unidade"], e["numero"]))
         elif tipo == "fim":
             da(p).fim = _fr(e["t"])
         elif tipo == "aviso":

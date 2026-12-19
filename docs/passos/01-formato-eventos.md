@@ -226,6 +226,25 @@ linha `cabeca` por nota, com o mesmo `n`, dizendo como o LilyPond a imprimiu:
 - `vao`: maior que `0` quando a barra é de trêmulo entre duas notas (`\repeat tremolo`).
 - `tremolo`: quantos traços a haste tem (`c4:16` tem 2).
 
+### Outros símbolos impressos (formato 3, correção 07)
+
+Toda linha `nota` ganha também `dedos`: a lista do dedilhado escrito dentro do acorde (`<c-1 e-3>`).
+Antes do `fim` sai uma linha `simbolo` por símbolo impresso que não é nota:
+
+```json
+{"tipo":"simbolo","p":1,"nome":"Hairpin","t":"1/4","g":"0","pauta":1,"voz":1,"fim":"3/4","fimg":"0","texto":"","lado":0,"numero":0,"cresce":1,"bpm":null,"unidade":null}
+```
+
+- `nome`: o do objeto gráfico do LilyPond (`DynamicText`, `Hairpin`, `Slur`, `MetronomeMark`...; a lista
+  está em `captura-simbolos`). Só saem os visíveis: o que a partitura esconde com `\omit`, `\hide` ou
+  `stencil = ##f` fica de fora. Com as pausas é o contrário: `Rest` só sai quando está escondida.
+- `t`, `g`: onde começa. `fim`, `fimg`: onde termina, ou `null` no que não se estende.
+- `pauta`: `0` quando o símbolo não é de uma pauta (contexto `Dynamics`, ou a partitura toda).
+- `texto`: o texto impresso; em `Script`, o nome da articulação. `lado`: `1` acima, `-1` abaixo, `0`
+  sem indicação na partitura.
+- `numero`: o número da quiáltera, ou as oitavas do `\ottava` (`1` 8va, `-1` 8vb, `2` 15ma).
+- `cresce`: `1` crescendo, `-1` diminuendo. `bpm` e `unidade`: só no andamento com metrônomo.
+
 ### Avisos
 
 ```json

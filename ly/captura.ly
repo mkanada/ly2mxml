@@ -105,6 +105,7 @@
 % `cabeca`, emitida no fim, usa o mesmo número para dizer como a nota foi impressa.
 #(define captura-n-nota 0)
 #(define captura-notas (make-hash-table))
+#(define captura-vozes (make-hash-table))   % contexto `Voice` -> número da voz
 % De contexto `Staff` para número da pauta. O engraver de pauta (passo 04)
 % registra aqui; a voz consulta na hora do evento (segue o `\change Staff`).
 % Pautas que não são `Staff` (RhythmicStaff, TabStaff...) não entram: a voz
@@ -141,6 +142,16 @@
          #t
          #f)))
 
+% Dedilhado escrito dentro do acorde (`<c-1 e-3>`).
+#(define (captura-dedos ev)
+   (let ((arts (ly:event-property ev 'articulations '())))
+     (filter-map (lambda (a)
+                   (let ((c (ly:event-property a 'class)))
+                     (and (list? c) (memq 'fingering-event c)
+                          (let ((d (ly:event-property a 'digit #f)) (x (ly:event-property a 'text #f)))
+                            (cond (d (format #f "~a" d)) (x (captura-texto x)) (else #f))))))
+                 (if (list? arts) arts '()))))
+
 #(define (captura-numerar-nota ev)
    (set! captura-n-nota (1+ captura-n-nota))
    (hashq-set! captura-notas ev captura-n-nota)
@@ -167,6 +178,7 @@
                                                     (alt . ,(fracao (ly:pitch-alteration pitch))))))
                                 (midi . ,(+ 60 (ly:pitch-semitones pitch))))
                               (captura-duracao-campos dur)
+                              `((dedos . ,(captura-dedos ev)))
                               `((lig . ,(if (or lig-acorde (captura-tem-ligadura? ev)) #t #f))))))
            ;; `barra` só aparece como true, na apojatura cortada
            ;; (`\acciaccatura`, `\slashedGrace`); ver passo 01.
@@ -248,6 +260,7 @@
 % `tie-event` do acorde chega depois das notas, solto na voz.
 #(define (captura-voz ctx)
    (set! captura-n-voz (1+ captura-n-voz))
+   (hashq-set! captura-vozes ctx captura-n-voz)
    (let ((voz captura-n-voz)
          (notas '())
          (lig-acorde #f))
@@ -463,6 +476,61 @@
                    (vao . ,(if feixe (max (ly:grob-property feixe 'gap-count 0) (if sem-colchete 1 0)) 0))
                    (tremolo . ,(if (captura-vivo? trem) (ly:grob-property trem 'flag-count 0) 0)))))))
 
+% Correção 07: os símbolos que não são notas, como impressos: instante, pauta e fim exatos.
+#(define captura-simbolos
+   '(DynamicText Hairpin DynamicTextSpanner TextScript MetronomeMark TextMark RehearsalMark SectionLabel
+     JumpScript SegnoMark CodaMark TrillSpanner Slur PhrasingSlur TupletNumber SustainPedal
+     SostenutoPedal UnaCordaPedal PianoPedalBracket OttavaBracket TimeSignature Rest
+     MultiMeasureRestText Script))
+
+#(define (captura-visivel? g)
+   (and (ly:grob-property-data g 'stencil) (not (eq? #t (ly:grob-property-data g 'transparent)))))
+
+#(define (captura-quando item)
+   (let* ((col (and (ly:grob? item) (ly:item-get-column item)))
+          (w (and (ly:grob? col) (ly:grob-property col 'when #f))))
+     (if (ly:moment? w) (fracao (ly:moment-main w)) 'null)))
+#(define (captura-quando-graca item)
+   (let* ((col (and (ly:grob? item) (ly:item-get-column item)))
+          (w (and (ly:grob? col) (ly:grob-property col 'when #f))))
+     (if (ly:moment? w) (fracao (ly:moment-grace w)) "0")))
+
+#(define (emitir-pausa-escondida p s)
+   (emitir `((tipo . "simbolo") (p . ,p) (nome . "Rest") (t . ,(fracao (list-ref s 2)))
+             (g . ,(fracao (list-ref s 3))) (pauta . ,(list-ref s 4)) (voz . ,(list-ref s 5))
+             (fim . null) (fimg . "0") (texto . "") (lado . 0) (numero . 0) (cresce . 0)
+             (bpm . null) (unidade . null))))
+
+% `s` é a lista (nome grob t g pauta voz).
+#(define (emitir-simbolo p s)
+   (let* ((nome (car s)) (g (cadr s)) (ev (event-cause g))
+          (prop (lambda (x) (if ev (ly:event-property ev x #f) #f)))
+          (texto (case nome ((MetronomeMark) (prop 'text))
+                   ((Script) (let ((a (prop 'articulation-type))) (and a (format #f "~a" a))))
+                   (else (ly:grob-property g 'text #f))))
+          ;; Com `tempoHideNote` a marca só vale para o MIDI: o texto impresso não tem o `=`.
+          (bpm (and (eq? nome 'MetronomeMark)
+                    (string-index (captura-texto (ly:grob-property g 'text "")) #\=)
+                    (prop 'metronome-count))) (unidade (prop 'tempo-unit)) (dir (prop 'direction))
+          (numero (case nome ((TupletNumber) (prop 'denominator)) ((OttavaBracket) (prop 'ottava-number))
+                    (else #f))))
+     ;; Só o que se vê; das pausas, ao contrário, só as escondidas (`\override Rest.stencil = ##f`).
+     (if (if (eq? nome 'Rest) (not (captura-visivel? g)) (captura-visivel? g))
+         (emitir `((tipo . "simbolo") (p . ,p) (nome . ,(symbol->string nome))
+                   (t . ,(fracao (list-ref s 2))) (g . ,(fracao (list-ref s 3)))
+                   (pauta . ,(list-ref s 4)) (voz . ,(list-ref s 5))
+                   (fim . ,(if (ly:spanner? g) (captura-quando (ly:spanner-bound g RIGHT)) 'null))
+                   (fimg . ,(if (ly:spanner? g) (captura-quando-graca (ly:spanner-bound g RIGHT)) "0"))
+                   (texto . ,(if texto (captura-texto texto) ""))
+                   (lado . ,(if (number? dir) dir 0))
+                   (numero . ,(if (number? numero) numero 0))
+                   (cresce . ,(if (eq? nome 'Hairpin) (ly:grob-property g 'grow-direction 0) 0))
+                   (bpm . ,(cond ((pair? bpm) (list (car bpm) (cdr bpm))) ((number? bpm) bpm) (else 'null)))
+                   (unidade . ,(if (ly:duration? unidade)
+                                   (objeto `((fig . ,(ly:duration-log unidade))
+                                             (pontos . ,(ly:duration-dot-count unidade))))
+                                   'null)))))))
+
 % Engraver de Score: partitura/fim (passo 02), zeramento dos contadores
 % (passo 03) e a parte de tempo (passo 04): `compasso`, `formula`, `barra`,
 % `repeticao` e os ouvintes de `volta`, `rep-inicio` e `rep-fim`.
@@ -474,10 +542,23 @@
          (pos-ant #f)
          (formula-ant #f)
          (metadados-emitidos #f)
-         (cabecas '()))
+         (cabecas '())
+         (simbolos '()))
      (make-engraver
       (acknowledgers
-       ((note-head-interface eng grob fonte) (set! cabecas (cons grob cabecas))))
+       ((note-head-interface eng grob fonte) (set! cabecas (cons grob cabecas)))
+       ((grob-interface eng grob fonte)
+        (if (memq (grob::name grob) captura-simbolos)
+            (let* ((fc (ly:translator-context fonte))
+                   (mom (ly:context-current-moment ctx))
+                   (st (and fc (ly:context-find fc 'Staff))) (vc (and fc (ly:context-find fc 'Voice))))
+              ;; Sinal de nota sai na linha `articulacao`; aqui, só o escrito fora de uma `Voice`.
+              (if (not (and vc (hashq-ref captura-vozes vc #f) (eq? (grob::name grob) 'Script)))
+                  (set! simbolos
+                        (cons (list (grob::name grob) grob (ly:moment-main mom) (ly:moment-grace mom)
+                                    (if st (hashq-ref captura-pautas st 0) 0)
+                                    (if vc (hashq-ref captura-vozes vc 0) 0))
+                              simbolos)))))))
       ((initialize eng)
        (set! captura-n-voz 0)
        (set! captura-n-pauta 0)
@@ -485,6 +566,7 @@
        (set! captura-vistos (make-hash-table))
        (set! captura-n-nota 0)
        (set! captura-notas (make-hash-table))
+       (set! captura-vozes (make-hash-table))
        (emitir `((tipo . "partitura") (p . ,p)
                  (so_midi . ,(eq? #t (ly:context-property ctx 'capturaSoMidi #f))))))
       (listeners
@@ -556,6 +638,11 @@
       ((finalize eng)
        (let ((feixes (make-hash-table)))
          (for-each (lambda (g) (if (captura-vivo? g) (emitir-cabeca p g feixes))) (reverse cabecas)))
+       (for-each (lambda (s)
+                   (cond ((captura-vivo? (cadr s)) (emitir-simbolo p s))
+                         ;; Pausas iguais em duas vozes: o LilyPond desenha uma e apaga as outras.
+                         ((eq? (car s) 'Rest) (emitir-pausa-escondida p s))))
+                 (reverse simbolos))
        (emitir `((tipo . "fim") (p . ,p)
                  (t . ,(fracao (ly:moment-main (ly:context-current-moment ctx))))))))))
 
