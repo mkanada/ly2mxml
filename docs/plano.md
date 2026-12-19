@@ -355,6 +355,18 @@ mostram o mesmo) e nos testes. O `_resumo.csv` ganhou as colunas `dinamicas`, `h
 sai de ponta-cabeça (`inverted`) se não se pedir `upright`; (5) ligadura de expressão que
 começa numa pauta e termina em outra não é desenhada (cada `Slur` fica numa `PartStaff`).
 
+### Fase 6: leitura igual à da partitura
+
+**Correções 01 a 18** (`docs/planos/correcoes/`): o MusicXML passa a dizer o que o LilyPond
+**imprimiu**, e não o que o music21 deduz. A captura (formato 3) descreve cada cabeça de nota (`cabeca`) e
+cada símbolo visível (`simbolo`) no fim da partitura; `conversor/impressao.py` e `conversor/direcoes.py`
+ajustam o XML pronto, achando cada nota pelo `id="nN"`. A régua
+(`docs/planos/correcoes/regua/medir.py`) conta os erros de leitura em 50 peças do Mutopia, e a prova final
+(`regua/prova_final.py`), em outras 50. A prova achou quatro defeitos, corrigidos no passo 18; sobraram
+nela seis repetições que existem na música mas que o LilyPond não desenha (acima do limite de 5 do campo
+`repeticoes`) e uma pausa comprida (peça 35) que o LilyPond desenha uma vez e aqui sai uma por compasso. Entraram também os itens 12 e 13 do passo 18 (feixes manuais e
+trêmulo).
+
 ## Riscos e decisões em aberto
 
 | Risco | Plano |
@@ -362,7 +374,7 @@ começa numa pauta e termina em outra não é desenhada (cada `Slur` fica numa `
 | `convert-ly` falha em arquivos muito antigos (2.0–2.8) | Medir na Fase 0; se forem muitos, manter uma lista de correções manuais à parte, como os `musicxml_special/` do Hymn_Grabber |
 | Arquivos que mexem no comportamento de contextos (`\remove`, engravers próprios) | Os engravers da captura são acrescentados por último; avisar quando o arquivo remove `Timing_translator` etc. |
 | Vozes que mudam de pauta (`\change Staff`), comum em piano | O evento sai na voz de origem com a pauta do momento; no MusicXML vira `<staff>` por nota, o que o formato permite |
-| Feixes manuais `[ ]` contra os automáticos | Para "tocar/estudar", deixar o music21 calcular; os manuais entram na Fase 5 |
+| Feixes manuais `[ ]` contra os automáticos | Resolvido: saem como o LilyPond os imprimiu (Fase 6); só os que ligam as duas pautas ficam de fora |
 | Peças com muitos movimentos ou `\book` | Um MusicXML por `\score`, com o número no nome |
 | Versão do LilyPond | Fixada em 2.26.0 no `instalar-lilypond.sh`; registrar no `_resumo.csv` |
 
