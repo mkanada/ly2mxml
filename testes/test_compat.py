@@ -57,3 +57,33 @@ def test_preserva_as_linhas():
     original = "a\n#(set-octavation 1)\n#(override-auto-beam-setting 'x)\nb\n"
     texto, _ = depois(original)
     assert texto.count("\n") == original.count("\n")
+
+
+@pytest.mark.parametrize("duracao,momento", [
+    ("4", "1/4"), ("4.", "3/8"), ("2..", "7/8"), ("1", "1"), ("1*5/8", "5/8"), ("8*10", "5/4"),
+])
+def test_music_length_do_convert_volta_a_scheme(duracao, momento):
+    texto, regras = compat.restaurar_momentos(
+        "", f"\\set Score.measurePosition = \\musicLength {duracao} d[ c]")
+    assert texto == f"\\set Score.measurePosition = #(ly:make-moment {momento}) d[ c]"
+    assert regras == ["musicLength do convert-ly"]
+
+
+def test_music_length_escrito_pelo_autor_fica():
+    original = "\\set Score.measurePosition = \\musicLength 4 d[ c]"
+    assert compat.restaurar_momentos(original, original) == (original, [])
+
+
+@pytest.mark.lilypond
+@pytest.mark.parametrize("versao", ["2.12.0", "2.16.1", "2.18.2"])
+def test_duracao_corrente_sobrevive_ao_make_moment(tmp_path, versao):
+    """As colcheias depois do `measurePosition` seguem colcheias."""
+    import xml.etree.ElementTree as ET
+    from conversor import pipeline
+    ly = tmp_path / "x.ly"
+    ly.write_text(f'\\version "{versao}"\n' + "\\score { \\relative c' { \\time 4/4 c8 d e f "
+                  "\\set Score.measurePosition = #(ly:make-moment 2 4) g a b c } \\layout { } }\n",
+                  encoding="utf-8")
+    r = pipeline.converter_peca(ly, tmp_path, tmp_path / "x.musicxml")
+    raiz = ET.parse(r.gravadas[0].arquivo).getroot()
+    assert [n.findtext("type") for n in raiz.iter("note") if n.find("pitch") is not None] == ["eighth"] * 8

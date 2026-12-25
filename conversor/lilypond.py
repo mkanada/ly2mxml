@@ -75,8 +75,9 @@ def _texto_atualizado(arq: Path, tmp: Path, base: str, de: str | None = None):
                        errors="replace")
     if r.returncode != 0:
         raise ErroConvertLy(f"convert-ly falhou para {arq.name}:\n{r.stderr.strip()}")
-    texto, depois = compat.depois_do_convert(r.stdout)
-    return texto, antes + depois
+    convertido, momentos = compat.restaurar_momentos(texto, r.stdout)
+    texto, depois = compat.depois_do_convert(convertido)
+    return texto, antes + momentos + depois
 
 
 def _achar(pasta: Path, nome: str):

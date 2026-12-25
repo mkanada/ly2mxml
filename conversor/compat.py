@@ -1,10 +1,12 @@
 """Correções de sintaxe que o `convert-ly` não faz, em arquivos antigos do acervo.
 
-Só mexem no que não muda as notas: chamadas de Scheme que a 2.26 removeu (oitava, feixes) e
-a ordem das marcas de oitava. Cada regra preserva as linhas do arquivo (a numeração das
-mensagens do LilyPond continua valendo) e devolve o nome dela quando dispara, para virar aviso.
+Só mexem no que não muda as notas: chamadas de Scheme que a 2.26 removeu (oitava, feixes), a
+ordem das marcas de oitava e o que o próprio `convert-ly` estraga (`\\musicLength`). Cada regra
+preserva as linhas do arquivo (a numeração das mensagens do LilyPond continua valendo) e devolve o
+nome dela quando dispara, para virar aviso.
 """
 import re
+from fractions import Fraction
 
 # Antes do convert-ly: ele para com "Not smart enough" mesmo diante de um comentário.
 ANTES = [
@@ -61,6 +63,28 @@ def antes_do_convert(texto):
 def depois_do_convert(texto):
     """Devolve `(texto, regras aplicadas)`."""
     return _aplicar(texto, DEPOIS)
+
+
+_MUSIC_LENGTH = re.compile(r"(=\s*)\\musicLength\s+(\d+)(\.*)(?:\*(\d+)(?:/(\d+))?)?(?![\d.*/])")
+
+
+def restaurar_momentos(original, convertido):
+    """O convert-ly troca `#(ly:make-moment 1 4)` por `\\musicLength 4`, e a 2.26 toma esse `4`
+    também como a duração corrente: em `\\set Score.measurePosition = \\musicLength 4 d[ c]` as
+    notas seguintes sem número mudavam de valor (e o MIDI de conferência, que sai do arquivo já
+    convertido, não acusava). Volta à forma em Scheme, que não mexe na duração corrente.
+
+    Só o que o convert-ly pôs: num `original` que já usa `\\musicLength`, é assim que o LilyPond o lê.
+    Devolve `(texto, regras aplicadas)`."""
+    if "\\musicLength" in original:
+        return convertido, []
+
+    def troca(m):
+        valor = Fraction(1, int(m[2])) * (2 - Fraction(1, 2 ** len(m[3])))
+        valor *= Fraction(int(m[4] or 1), int(m[5] or 1))
+        return f"{m[1]}#(ly:make-moment {valor})"
+
+    return _aplicar(convertido, [("musicLength do convert-ly", _MUSIC_LENGTH, troca)])
 
 
 # Correção 19: remendos para arquivos que o LilyPond recusa. Só são tentados depois da recusa
