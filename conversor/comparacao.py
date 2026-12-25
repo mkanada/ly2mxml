@@ -70,7 +70,9 @@ def comparar_partitura(principais, apojaturas, midi):
 
     # Apojaturas: pegam, no MIDI, uma nota de mesma altura entre o início da nota principal
     # anterior e o início da nota principal em que a apojatura cai. Essas notas saem do
-    # multiconjunto antes da comparação principal.
+    # multiconjunto antes da comparação principal. Se houver mais de uma na janela (Correção 19),
+    # a que não é o início de uma nota principal (de qualquer voz) e, entre elas, a mais próxima
+    # do alvo: a apojatura vem logo antes da nota em que cai.
     # Apojatura ligada à nota principal de mesma altura (`\appoggiatura a8~ a2`): o MIDI toca
     # uma nota só, que começa na apojatura. A principal não tem nota própria no MIDI.
     ligadas = set()
@@ -85,6 +87,13 @@ def comparar_partitura(principais, apojaturas, midi):
     for n in principais:
         inicios_por_voz[n["voz"]].add(ticks(n["ini"]))
     inicios_por_voz = {v: sorted(x) for v, x in inicios_por_voz.items()}
+    inicios_por_altura = defaultdict(list)
+    for n in principais_midi:
+        inicios_por_altura[n["midi"]].append(ticks(n["ini"]))
+
+    def de_principal(ini, altura):
+        return any(abs(ini - i) <= TOLERANCIA_TICKS for i in inicios_por_altura[altura])
+
     restantes = list(notas_midi)
     apoj_ok = 0
     apoj_faltam = []
@@ -96,12 +105,12 @@ def comparar_partitura(principais, apojaturas, midi):
         inicios = inicios_por_voz.get(a["voz"], [])
         pos = bisect.bisect_left(inicios, alvo - TOLERANCIA_TICKS)
         janela_ini = inicios[pos - 1] if pos > 0 else -10**9
-        achou = None
-        for i, (ini, midi_n, dur) in enumerate(restantes):
-            if (midi_n == a["midi"] and janela_ini + TOLERANCIA_TICKS < ini
-                    <= alvo + TOLERANCIA_TICKS):
-                achou = i
-                break
+        achou = min((i for i, (ini, midi_n, _) in enumerate(restantes)
+                     if midi_n == a["midi"]
+                     and janela_ini + TOLERANCIA_TICKS < ini <= alvo + TOLERANCIA_TICKS),
+                    key=lambda i: (de_principal(restantes[i][0], a["midi"]),
+                                   abs(alvo - restantes[i][0])),
+                    default=None)
         if achou is None:
             apoj_faltam.append(a)
         else:
@@ -442,6 +451,14 @@ def comparar_gravada(base, resultado, g):
         return [f"{base} p{p}: MIDI '{midi.name}' repetido no log; não comparado"], None, None
     principais, apojaturas = notas_do_musicxml(g.arquivo)
     r = comparar_partitura(principais, apojaturas, notas_do_midi(midi))
+    reserva = resultado.midi_sem_apojaturas(g.partitura)
+    if not r["ok"] and reserva is not None and reserva.exists():
+        # O MIDI do LilyPond voltou no tempo: as notas principais são conferidas contra o MIDI
+        # da mesma música sem apojaturas, e as apojaturas ficam sem conferência.
+        outra = comparar_partitura(principais, [], notas_do_midi(reserva))
+        if outra["ok"]:
+            r = outra
+            g.avisos.append("apojaturas não conferidas: o MIDI do LilyPond volta no tempo")
     return formatar(base, p, r, g.partitura.so_midi), r["ok"], r
 
 

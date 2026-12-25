@@ -58,12 +58,20 @@ def linhas_de_erro(log: str) -> str:
     return "\n".join(erros) if erros else log.strip()[-2000:]
 
 
-def _texto_atualizado(arq: Path, tmp: Path, base: str):
-    """O texto de `arq` na sintaxe 2.26 (`convert-ly` e `compat`) e as regras aplicadas."""
+def _texto_atualizado(arq: Path, tmp: Path, base: str, de: str | None = None):
+    """O texto de `arq` na sintaxe 2.26 (`convert-ly` e `compat`) e as regras aplicadas.
+
+    Num arquivo sem `\\version`, converte a partir de `de`; sem `de`, não há o que converter."""
     texto, antes = compat.antes_do_convert(arq.read_text(encoding="utf-8", errors="replace"))
+    comando = [str(BIN / "convert-ly")]
+    if versao_do_arquivo(arq) is None:
+        if de is None:
+            texto, depois = compat.depois_do_convert(texto)
+            return texto, antes + depois
+        comando.append(f"--from={de}")
     original = tmp / f"{base}-original.ly"
     original.write_text(texto, encoding="utf-8")
-    r = subprocess.run([str(BIN / "convert-ly"), str(original)], capture_output=True, text=True,
+    r = subprocess.run(comando + [str(original)], capture_output=True, text=True,
                        errors="replace")
     if r.returncode != 0:
         raise ErroConvertLy(f"convert-ly falhou para {arq.name}:\n{r.stderr.strip()}")
@@ -71,20 +79,33 @@ def _texto_atualizado(arq: Path, tmp: Path, base: str):
     return texto, antes + depois
 
 
+def _achar(pasta: Path, nome: str):
+    """O arquivo `nome` de `pasta`; na falta, um do mesmo lugar que só difira nas maiúsculas
+    (há pacotes do Mutopia feitos em sistemas que não as distinguem)."""
+    alvo = (pasta / nome).resolve()
+    if not alvo.is_file() and alvo.parent.is_dir():
+        alvo = next((a for a in sorted(alvo.parent.iterdir())
+                     if a.is_file() and a.name.lower() == alvo.name.lower()), alvo)
+    return alvo if alvo.is_file() and alvo.is_relative_to(pasta) else None
+
+
 def _incluidos(arq: Path):
     """Os arquivos que `arq` inclui (direta ou indiretamente) e que estão na pasta dele:
-    `{caminho relativo à pasta: arquivo}`. Os do próprio LilyPond ficam de fora."""
+    `{nome no \\include: arquivo}`. Os do próprio LilyPond ficam de fora."""
     pasta = arq.parent.resolve()
     achados, fila = {}, [arq]
     while fila:
         texto = fila.pop().read_text(encoding="utf-8", errors="replace")
         for nome in re.findall(r'^[^%\n]*\\include\s*"([^"]+)"', texto, re.M):
-            alvo = (pasta / nome).resolve()
-            if nome not in achados and alvo.is_file() and alvo.is_relative_to(pasta) \
-                    and alvo != arq.resolve():
+            alvo = _achar(pasta, nome)
+            if nome not in achados and alvo and alvo != arq.resolve():
                 achados[nome] = alvo
                 fila.append(alvo)
     return achados
+
+
+def _numeros(versao: str) -> tuple:
+    return tuple(int(n) for n in re.findall(r"\d+", versao))
 
 
 def _atualizar(arq: Path, tmp: Path, base: str):
@@ -93,16 +114,30 @@ def _atualizar(arq: Path, tmp: Path, base: str):
 
     Devolve `(caminho da cópia, regras de compat aplicadas)`.
     """
-    texto, aplicadas = _texto_atualizado(arq, tmp, base)
+    achados = _incluidos(arq)
+    de = None
+    if versao_do_arquivo(arq) is None:
+        # Correção 19: o principal de um livro, ou um pedaço dele, às vezes não diz a versão;
+        # vale a mais antiga das dos arquivos que ele inclui ou, na falta, das dos vizinhos de
+        # pasta. Vale também para os incluídos sem `\\version`.
+        versoes = [v for v in map(versao_do_arquivo, achados.values()) if v]
+        if not versoes:
+            vizinhos = [a for a in arq.parent.glob("*.*ly") if a.is_file()]
+            versoes = [v for v in map(versao_do_arquivo, vizinhos) if v]
+        de = min(versoes, key=_numeros) if versoes else None
+    texto, aplicadas = _texto_atualizado(arq, tmp, base, de)
+    if de:
+        aplicadas.append(f"sem \\version: convertido como {de}")
     convertido = tmp / f"{base}-2.26.ly"
     convertido.write_text(texto, encoding="utf-8")
     incluidos = tmp / "incluidos"
     incluidos.mkdir(exist_ok=True)
-    for k, (nome, alvo) in enumerate(_incluidos(arq).items()):
-        # Só os que têm `\\version`: sem ela o convert-ly não sabe de onde partir.
-        if versao_do_arquivo(alvo) is None:
+    for k, (nome, alvo) in enumerate(achados.items()):
+        # Sem `\\version` (nem a herdada do principal), o convert-ly não sabe de onde partir; só
+        # vale a cópia quando o nome difere nas maiúsculas e o LilyPond não acharia o original.
+        if versao_do_arquivo(alvo) is None and de is None and alvo.name == Path(nome).name:
             continue
-        texto, regras = _texto_atualizado(alvo, tmp, f"{base}-incluido{k}")
+        texto, regras = _texto_atualizado(alvo, tmp, f"{base}-incluido{k}", de)
         copia = incluidos / nome
         copia.parent.mkdir(parents=True, exist_ok=True)
         copia.write_text(texto, encoding="utf-8")
@@ -111,11 +146,12 @@ def _atualizar(arq: Path, tmp: Path, base: str):
 
 
 def capturar(arq: Path, tmp: Path, sem_midi: bool = False, timeout: int | None = None,
-             forcar: bool = False) -> Captura:
+             forcar: bool = False, sem_apojaturas: bool = False) -> Captura:
     """Roda `convert-ly` e o `lilypond` com a captura.
 
     Levanta `ErroConvertLy` ou `ErroLilypond`. Com `forcar`, um `lilypond` que falha mas deixou
     eventos não levanta (o chamador decide o que fazer com o `log`).
+    `sem_apojaturas`: tira as apojaturas da música (gabarito de reserva, ver `pipeline`).
     """
     arq = Path(arq).resolve()
     tmp = Path(tmp)
@@ -135,12 +171,23 @@ def capturar(arq: Path, tmp: Path, sem_midi: bool = False, timeout: int | None =
                         f'\\include "{convertido}"\n', encoding="utf-8")
     eventos = tmp / f"{base}.eventos.jsonl"
     env = {**os.environ, "LY2MXML_EVENTOS": str(eventos),
-           "LY2MXML_SEM_MIDI": "1" if sem_midi else ""}
-    r = subprocess.run(
-        [str(lilypond), "-dno-print-pages", "-I", str(tmp / "incluidos"),
-         "-I", str(arq.parent), "-o", str(tmp / base),
-         str(envelope)],
-        capture_output=True, text=True, errors="replace", env=env, timeout=timeout)
+           "LY2MXML_SEM_MIDI": "1" if sem_midi else "",
+           "LY2MXML_SEM_APOJATURAS": "1" if sem_apojaturas else ""}
+
+    def rodar():
+        eventos.unlink(missing_ok=True)
+        return subprocess.run(
+            [str(lilypond), "-dno-print-pages", "-I", str(tmp / "incluidos"), "-I", str(arq.parent),
+             "-o", str(tmp / base), str(envelope)],
+            capture_output=True, text=True, errors="replace", env=env, timeout=timeout)
+
+    r = rodar()
+    if r.returncode != 0 or not eventos.exists():
+        texto, regras = compat.socorro(convertido.read_text(encoding="utf-8"))
+        if regras:
+            convertido.write_text(texto, encoding="utf-8")
+            aplicadas += regras
+            r = rodar()
     captura = Captura(eventos, [tmp / n for n in midis_do_log(r.stderr)], r.stderr, versao,
                       base, aplicadas)
     if r.returncode != 0 and not forcar:

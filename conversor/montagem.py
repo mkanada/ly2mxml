@@ -268,19 +268,26 @@ def _duracoes(ql: Fraction):
 def _camadas(acordes):
     """`{id(acorde): camada}`: uma voz do LilyPond pode ter acordes sobrepostos (notas de
     durações diferentes tocadas ao mesmo tempo na mesma `Voice`). Cada camada é uma voz do
-    MusicXML à parte."""
+    MusicXML à parte. Quem recebe uma ligadura fica, se der, na camada de onde ela sai: em
+    vozes diferentes o MusicXML não junta as duas notas."""
     camadas = {}
     fins = {}                 # voz -> fim do último acorde de cada camada
-    for a in sorted((x for x in acordes if x.g == 0), key=lambda x: (x.t, x.fim)):
+    ligando = {}              # (voz, altura) -> camada da nota que abriu a ligadura
+    for a in sorted((x for x in acordes if x.g == 0),
+                    key=lambda x: (x.t, not any(x.lig_chega), x.fim)):
         lista = fins.setdefault(a.voz, [])
-        for k, fim in enumerate(lista):
-            if fim <= a.t:
-                lista[k] = a.fim
-                camadas[id(a)] = k
-                break
-        else:
+        livres = [k for k, fim in enumerate(lista) if fim <= a.t]
+        origem = [ligando[(a.voz, h.midi)] for h, chega in zip(a.alturas, a.lig_chega)
+                  if chega and (a.voz, h.midi) in ligando]
+        k = next((c for c in origem if c in livres), livres[0] if livres else len(lista))
+        if k == len(lista):
             lista.append(a.fim)
-            camadas[id(a)] = len(lista) - 1
+        else:
+            lista[k] = a.fim
+        camadas[id(a)] = k
+        for h, lig in zip(a.alturas, a.lig):
+            if lig:
+                ligando[(a.voz, h.midi)] = k
     return camadas
 
 
@@ -378,6 +385,21 @@ def montar(partitura, saida: Path, extras: dict | None = None) -> list[str]:
     return m.avisos
 
 
+def _sem_pautas_vazias(m: Montagem, ativas):
+    """Tira a pauta sem nota, pausa nem sinal (Correção 19): `\\time` ou `\\tempo` antes do
+    `<<` de um `PianoStaff` faz o LilyPond criar uma pauta a mais, vazia, e desenhá-la. Só quando
+    sobram duas pautas ou mais; a armadura, a clave e a fórmula não contam como sinal."""
+    com_nota = {a.pauta for voz in m.ps.vozes.values() for a in voz.acordes}
+    com_sinal = {s.pauta for s in m.ps.simbolos if s.nome != "TimeSignature"}
+    cheias = [n for n in ativas if n in com_nota or n in com_sinal]
+    if len(cheias) < 2 or len(cheias) == len(ativas):
+        return ativas
+    for n in ativas:
+        if n not in cheias:
+            m.avisar(f'pauta vazia "{m.ps.pautas[n].id}" ignorada')
+    return cheias
+
+
 def _construir(m: Montagem):
     ps = m.ps
     medidas = _compassos(m)
@@ -396,6 +418,7 @@ def _construir(m: Montagem):
             ativas.append(n)
     if not ativas:
         raise ValueError("partitura sem pautas")
+    ativas = _sem_pautas_vazias(m, ativas)
 
     por_pauta = {n: [] for n in ativas}
     perdidos = 0

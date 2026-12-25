@@ -61,3 +61,64 @@ def antes_do_convert(texto):
 def depois_do_convert(texto):
     """Devolve `(texto, regras aplicadas)`."""
     return _aplicar(texto, DEPOIS)
+
+
+# Correção 19: remendos para arquivos que o LilyPond recusa. Só são tentados depois da recusa
+# (ver `lilypond.capturar`), então não mudam o que já converte. Nenhum deles mexe nas notas.
+
+def _fim_dos_blocos(texto, inicio=0):
+    """Percorre `texto` pulando comentários e strings. Devolve `(abertas, fim)`: as posições das
+    `{` sem par e, se `inicio` for uma `{`, a posição da `}` que a fecha (ou None)."""
+    abertas, i, fim = [], inicio, None
+    while i < len(texto):
+        if texto.startswith("%{", i):
+            j = texto.find("%}", i + 2)
+            i = len(texto) if j < 0 else j + 2
+            continue
+        ch = texto[i]
+        if ch == "%":
+            j = texto.find("\n", i)
+            i = len(texto) if j < 0 else j
+        elif ch == '"':
+            i += 1
+            while i < len(texto) and texto[i] != '"':
+                i += 2 if texto[i] == "\\" else 1
+        elif ch == "{":
+            abertas.append(i)
+        elif ch == "}" and abertas:
+            if abertas.pop() == inicio and fim is None:
+                fim = i
+        i += 1
+    return abertas, fim
+
+
+def _sem_tagline(texto):
+    """O `tagline` em markup é o rodapé da página; um que cite um campo que o `\\header` não tem
+    (`\\maintainer`) derruba a compilação."""
+    m = re.search(r"\btagline\s*=\s*\\markup\s*(?=\{)", texto)
+    if not m:
+        return texto
+    _, fim = _fim_dos_blocos(texto, m.end())
+    return texto if fim is None else texto[:m.start()] + "tagline = ##f" + texto[fim + 1:]
+
+
+def _fechar_papel(texto):
+    """`\\paper {` ou `\\layout {` sem a `}` no fim do arquivo."""
+    abertas, _ = _fim_dos_blocos(texto)
+    if abertas and re.search(r"\\(paper|layout)\s*$", texto[:abertas[0]]):
+        return texto.rstrip("\n") + "\n" + "}\n" * len(abertas)
+    return texto
+
+
+SOCORRO = [("tagline removido", _sem_tagline), ("bloco de papel fechado no fim", _fechar_papel)]
+
+
+def socorro(texto):
+    """Devolve `(texto, regras aplicadas)`."""
+    aplicadas = []
+    for nome, regra in SOCORRO:
+        novo = regra(texto)
+        if novo != texto:
+            texto = novo
+            aplicadas.append(nome)
+    return texto, aplicadas

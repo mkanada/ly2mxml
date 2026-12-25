@@ -106,6 +106,42 @@
 #(define captura-n-nota 0)
 #(define captura-notas (make-hash-table))
 #(define captura-vozes (make-hash-table))   % contexto `Voice` -> número da voz
+% Correção 19: quando o `Score` não conta o tempo (polimetria: `\remove "Timing_translator"`
+% no `Score`, `\consists` em cada `Staff`), os compassos vêm da `Staff` que conta: de
+% preferência uma cuja fórmula dê a duração do compasso (no 18/16 contra 3/4, a do 3/4) e,
+% entre iguais, a de menor número.
+#(define captura-pauta-do-tempo #f)
+% (`ly:context-find 'Timing` não serve: o `Score` se chama `Timing` mesmo sem o tradutor.)
+#(define (captura-conta-tempo? ctx) (number? (ly:context-property ctx 'currentBarNumber #f)))
+#(define (captura-formula-diz-o-compasso? ctx)
+   (let ((f (ly:context-property ctx 'timeSignature #f))
+         (ml (ly:context-property ctx 'measureLength #f)))
+     (and (pair? f) ml
+          (= (/ (car f) (cdr f)) (if (ly:moment? ml) (ly:moment-main ml) ml)))))
+#(define (captura-procurar-pauta-do-tempo)
+   (let ((achada (hash-fold (lambda (ctx n melhor)
+                              (let ((chave (list (if (captura-formula-diz-o-compasso? ctx) 0 1) n)))
+                                (if (and (captura-conta-tempo? ctx)
+                                         (or (not melhor)
+                                             (< (car chave) (car (cdr melhor)))
+                                             (and (= (car chave) (car (cdr melhor)))
+                                                  (< n (cadr (cdr melhor))))))
+                                    (cons ctx chave)
+                                    melhor)))
+                            #f
+                            captura-pautas)))
+     (and achada (car achada))))
+#(define (captura-contexto-do-tempo score)
+   (if (captura-conta-tempo? score)
+       score
+       (begin
+         ;; Procura de novo quando a fórmula da pauta escolhida deixa de dar o compasso (as
+         ;; duas mãos trocam de fórmula no meio da peça).
+         (if (not (and captura-pauta-do-tempo
+                       (captura-formula-diz-o-compasso? captura-pauta-do-tempo)))
+             (set! captura-pauta-do-tempo
+                   (or (captura-procurar-pauta-do-tempo) captura-pauta-do-tempo)))
+         (or captura-pauta-do-tempo score))))
 % De contexto `Staff` para número da pauta. O engraver de pauta (passo 04)
 % registra aqui; a voz consulta na hora do evento (segue o `\change Staff`).
 % Pautas que não são `Staff` (RhythmicStaff, TabStaff...) não entram: a voz
@@ -380,7 +416,8 @@
               (arm (list tonic alts))
               (score (ly:context-find ctx 'Score))
               (formula-pauta (ly:context-property ctx 'timeSignature))
-              (formula-score (and score (ly:context-property score 'timeSignature))))
+              (formula-score (and score (ly:context-property (captura-contexto-do-tempo score)
+                                                             'timeSignature))))
          ;; Passo 18: `\ottava` (middleCOffset em múltiplos de 7) e o estilo da fórmula.
          (let* ((off (ly:context-property ctx 'middleCOffset 0))
                 (n (if (and (integer? off) (zero? (remainder off 7))) (- (quotient off 7)) 0)))
@@ -581,19 +618,20 @@
        (set! captura-n-nota 0)
        (set! captura-notas (make-hash-table))
        (set! captura-vozes (make-hash-table))
+       (set! captura-pauta-do-tempo #f)
        (emitir `((tipo . "partitura") (p . ,p)
                  (so_midi . ,(eq? #t (ly:context-property ctx 'capturaSoMidi #f))))))
       (listeners
        ((volta-span-event eng ev)
         (emitir (append `((tipo . "volta") (p . ,p))
-                        (campos-tempo ctx)
+                        (campos-tempo (captura-contexto-do-tempo ctx))
                         `((dir . ,(if (= (ly:event-property ev 'span-direction) -1)
                                       "inicio" "fim"))
                           (numeros . ,(let ((n (ly:event-property ev 'volta-numbers '())))
                                         (if (list? n) n '())))))))
        ((volta-repeat-start-event eng ev)
         (emitir (append `((tipo . "rep-inicio") (p . ,p))
-                        (campos-tempo ctx)
+                        (campos-tempo (captura-contexto-do-tempo ctx))
                         `((vezes . ,(ly:event-property ev 'repeat-count 2))))))
        ;; Saltos (D.C., D.S., Fine, Coda) não viram MusicXML por enquanto: só aviso.
        ((segno-mark-event eng ev) (captura-aviso ctx "segno ignorado"))
@@ -602,7 +640,7 @@
        ((fine-event eng ev) (captura-aviso ctx "fine ignorado"))
        ((volta-repeat-end-event eng ev)
         (emitir (append `((tipo . "rep-fim") (p . ,p))
-                        (campos-tempo ctx)
+                        (campos-tempo (captura-contexto-do-tempo ctx))
                         `((volta . ,(ly:event-property ev 'return-count 1)))))))
       ((process-music eng)
        (let ((meta (ly:context-property ctx 'capturaMetadados '())))
@@ -612,12 +650,12 @@
                (emitir `((tipo . "metadados") (p . ,p)
                          (campos . ,(objeto (map (lambda (par) (cons (string->symbol (car par)) (cdr par)))
                                                  meta))))))))
-       (let* ((c (ly:context-property ctx 'currentBarNumber 1))
-             (pos-obj (ly:context-property ctx 'measurePosition (ly:make-moment 0)))
+       (let* ((c (ly:context-property (captura-contexto-do-tempo ctx) 'currentBarNumber 1))
+             (pos-obj (ly:context-property (captura-contexto-do-tempo ctx) 'measurePosition (ly:make-moment 0)))
              (pos (if (ly:moment? pos-obj) (ly:moment-main pos-obj) pos-obj))
-             (formula (ly:context-property ctx 'timeSignature))
-             (barra (ly:context-property ctx 'whichBar))
-             (cmds (ly:context-property ctx 'repeatCommands '())))
+             (formula (ly:context-property (captura-contexto-do-tempo ctx) 'timeSignature))
+             (barra (ly:context-property (captura-contexto-do-tempo ctx) 'whichBar))
+             (cmds (ly:context-property (captura-contexto-do-tempo ctx) 'repeatCommands '())))
          ;; Compasso novo: no primeiro passo, quando `currentBarNumber` muda e
          ;; quando `measurePosition` não avança (volta a 0 ou cai, como no
          ;; `\partial`). Só o número não basta: depois de uma anacruse ele
@@ -625,29 +663,34 @@
          (if (or (not (equal? c compasso-ant))
                  (and pos-ant (< pos pos-ant))
                  (and pos-ant (< pos-ant 0) (>= pos 0)))
-             (let* ((ml (ly:context-property ctx 'measureLength 1))
+             (let* ((ml (ly:context-property (captura-contexto-do-tempo ctx) 'measureLength 1))
                     ;; Na 2.26 é racional; em versões antigas era Moment.
                     (tam (if (ly:moment? ml) (ly:moment-main ml) ml)))
                (emitir (append `((tipo . "compasso") (p . ,p))
-                               (campos-tempo ctx)
+                               (campos-tempo (captura-contexto-do-tempo ctx))
                                `((tam . ,(fracao tam))
-                                 (medindo . ,(if (ly:context-property ctx 'timing #t) #t #f)))))))
+                                 (medindo . ,(if (ly:context-property (captura-contexto-do-tempo ctx) 'timing #t) #t #f)))))))
          (set! compasso-ant c)
          (set! pos-ant pos)
-         (if (and (pair? formula) (not (equal? formula formula-ant)))
+         ;; Na polimetria, uma fórmula que não dá o compasso (18/16 contra 3/4) não troca a que
+         ;; já vale.
+         (if (and (pair? formula) (not (equal? formula formula-ant))
+                  (or (not formula-ant)
+                      (captura-conta-tempo? ctx)
+                      (captura-formula-diz-o-compasso? (captura-contexto-do-tempo ctx))))
              (begin
                (set! formula-ant formula)
                (emitir (append `((tipo . "formula") (p . ,p))
-                               (campos-tempo ctx)
+                               (campos-tempo (captura-contexto-do-tempo ctx))
                                `((num . ,(car formula)) (den . ,(cdr formula)))))))
          ;; `\bar ""` (barra invisível) é string vazia: não vale.
          (if (and (string? barra) (not (string-null? barra)))
              (emitir (append `((tipo . "barra") (p . ,p))
-                             (campos-tempo ctx)
+                             (campos-tempo (captura-contexto-do-tempo ctx))
                              `((glifo . ,barra)))))
          (if (and (pair? cmds) (list? cmds))
              (emitir (append `((tipo . "repeticao") (p . ,p))
-                             (campos-tempo ctx)
+                             (campos-tempo (captura-contexto-do-tempo ctx))
                              `((cmds . ,(map captura-comando-repeticao cmds))))))))
       ((finalize eng)
        (let ((feixes (make-hash-table)))
@@ -679,6 +722,15 @@
 #(define captura-sem-midi
    (let ((v (getenv "LY2MXML_SEM_MIDI")))
      (and v (not (string-null? v)))))
+
+% Correção 19: quando uma apojatura de uma voz cai sobre notas curtas de outra, o MIDI do
+% LilyPond "volta no tempo" e atrasa tudo dali em diante. Com LY2MXML_SEM_APOJATURAS=1 as
+% apojaturas saem da música, para gerar um gabarito das notas principais sem esse defeito.
+#(define captura-sem-apojaturas
+   (equal? (getenv "LY2MXML_SEM_APOJATURAS") "1"))
+#(define (captura-tirar-apojaturas musica)
+   (music-filter (lambda (m) (not (eq? (ly:music-property m 'name) 'GraceMusic)))
+                 (ly:music-deep-copy musica)))
 
 #(define (captura-tipo od)
    (module-ref (ly:output-def-scope od) 'output-def-kind #f))
@@ -719,8 +771,9 @@
    (let* ((musica (ly:score-music score))
           (percent (captura-tem-percent? musica))
           (meta (captura-metadados score)))
-     (if (or percent (pair? meta))
-         (let* ((m1 (if percent #{ \unfoldRepeats percent #musica #} musica))
+     (if (or percent (pair? meta) captura-sem-apojaturas)
+         (let* ((base (if captura-sem-apojaturas (captura-tirar-apojaturas musica) musica))
+                (m1 (if percent #{ \unfoldRepeats percent #base #} base))
                 (m2 (if (pair? meta) #{ \set Score.capturaMetadados = #meta #m1 #} m1))
                 (novo (ly:make-score m2)))
            (if (module? (ly:score-header score))

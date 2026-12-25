@@ -6,6 +6,10 @@ from pathlib import Path
 from . import eventos, lilypond, montagem
 
 
+# Aviso do LilyPond quando o MIDI que ele escreve sai com o tempo errado.
+MIDI_VOLTOU = "Going back in MIDI time"
+
+
 class ErroSemPartitura(Exception):
     """A captura não achou nenhuma partitura com notas."""
 
@@ -23,11 +27,18 @@ class Resultado:
     partituras: list         # todas as lidas, na ordem da captura
     gravadas: list[Gravada] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)   # da captura, não de uma partitura
+    sem_apojaturas: object = None     # 2ª captura, só quando o MIDI volta no tempo
 
     def midi_de(self, partitura):
         """O MIDI do LilyPond da partitura (por ordem), ou None."""
         i = self.partituras.index(partitura)
         return self.captura.midis[i] if i < len(self.captura.midis) else None
+
+    def midi_sem_apojaturas(self, partitura):
+        """O MIDI de reserva (sem apojaturas) da partitura, ou None."""
+        i = self.partituras.index(partitura)
+        midis = self.sem_apojaturas.midis if self.sem_apojaturas else []
+        return midis[i] if i < len(midis) else None
 
 
 def nomes_de_saida(base: str, saida: Path | None, quantas: int) -> list[Path]:
@@ -50,6 +61,15 @@ def converter_peca(arq: Path, tmp: Path, saida: Path | None = None, todas: bool 
     captura = lilypond.capturar(arq, tmp, sem_midi=sem_midi, forcar=forcar, timeout=timeout)
     partituras = eventos.ler(captura.eventos)
     resultado = Resultado(captura, partituras)
+    if not sem_midi and MIDI_VOLTOU in captura.log:
+        # O MIDI está atrasado a partir de algum ponto: gera o gabarito de reserva.
+        reserva = tmp / "sem-apojaturas"
+        reserva.mkdir(parents=True, exist_ok=True)
+        try:
+            resultado.sem_apojaturas = lilypond.capturar(
+                arq, reserva, forcar=forcar, timeout=timeout, sem_apojaturas=True)
+        except (lilypond.ErroConvertLy, lilypond.ErroLilypond):
+            pass                      # fica só o gabarito normal
     if captura.versao_original:
         resultado.avisos.append(f"versão original {captura.versao_original}")
     for regra in captura.compat or []:
